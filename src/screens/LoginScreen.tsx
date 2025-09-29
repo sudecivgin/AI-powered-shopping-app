@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View,Text, StyleSheet, TextInput,
- Pressable, KeyboardAvoidingView, Platform, ScrollView, StatusBar, ImageBackground,
+ Pressable, KeyboardAvoidingView, Platform, ScrollView, StatusBar, ImageBackground,Image,
 } from "react-native";
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
 };
 
 const CARD_BG = "rgba(16,24,32,0.85)";
+const GoogleIcon = require("../assets/icons/google.png");
 
 const FIELD_BG = "#1d2a3a";
 
@@ -164,18 +165,13 @@ const LoginScreen: React.FC<Props> = ({
             )}
 
         <View style={styles.separator} />
-            <Pressable
-              onPress={onGoogle}
-              style={({ pressed }) => [
-                styles.googleBtn,
-                pressed && { opacity: 0.9 },
-              ]}>
-
-              <Text style={styles.google}>G</Text>
-              <Text style={styles.googleText}>
-                {tab === "login" ? "Log in with Google" : "Sign up with Google"}
-              </Text>
-            </Pressable>
+            
+<Pressable onPress={onGoogle} style={styles.googleBtn}>
+  <Image source={GoogleIcon} style={styles.googleIcon} />
+  <Text style={styles.googleText}>
+    {tab === "login" ? "Log in with Google" : "Sign up with Google"}
+  </Text>
+</Pressable>
 
             {tab === "login" && (
      <View style={styles.footerRow}>
@@ -369,4 +365,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
      marginTop: 18 
     },
+
+googleIcon: {
+  width: 24,
+  height: 24,
+  marginRight: 8,
+  
+  resizeMode: "contain",
+},
+
 });
