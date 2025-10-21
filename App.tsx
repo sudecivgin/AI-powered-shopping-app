@@ -1,31 +1,23 @@
-import React, { useEffect } from 'react';     
-import { StatusBar, useColorScheme } from 'react-native';
+// App.tsx
+import React, { useEffect } from 'react';
+import { StatusBar, useColorScheme, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-
-import Onboarding from './src/screens/onboarding/onboarding';
-import LoginScreen from './src/screens/LoginScreen';
-import WelcomeScreen from './src/screens/WelcomeScreen';
-import MainTabs from './src/navigation/MainTabs';
-
-import { GoogleSignin } from '@react-native-google-signin/google-signin'; 
-export type RootStackParamList = {
-  Onboarding: undefined;
-  Login: undefined;
-  Welcome: undefined;
-  MainTabs: undefined;
-};
-
-const Stack = createNativeStackNavigator<RootStackParamList>();
+import AppNavigator from './src/navigation/AppNavigation';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export default function App() {
   const isDark = useColorScheme() === 'dark';
 
   useEffect(() => {
+    // Firebase Console > OAuth 2.0 Client IDs > Web client ID
     GoogleSignin.configure({
-      webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',
+      webClientId: 'REPLACE_WITH_YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',
       offlineAccess: true,
+      // (Opsiyonel) iOS için ayrı client ID'n varsa ekle
+      ...(Platform.OS === 'ios'
+        ? { iosClientId: 'OPTIONAL_IOS_CLIENT_ID.apps.googleusercontent.com' }
+        : {}),
     });
   }, []);
 
@@ -33,12 +25,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <NavigationContainer>
-        <Stack.Navigator initialRouteName="Onboarding" screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Onboarding" component={Onboarding} />
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="Welcome" component={WelcomeScreen} />
-          <Stack.Screen name="MainTabs" component={MainTabs} />
-        </Stack.Navigator>
+        <AppNavigator />
       </NavigationContainer>
     </SafeAreaProvider>
   );

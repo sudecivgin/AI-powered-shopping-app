@@ -21,17 +21,19 @@ export default function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: Colors.primary,
+        tabBarActiveTintColor: Colors.primarys,
         tabBarInactiveTintColor: Colors.grayText,
         tabBarLabelStyle: {
           fontFamily: Fonts.medium,
           fontSize: 12,
+
         },
         tabBarStyle: {
-          backgroundColor: Colors.primary,
+          backgroundColor: Colors.darkblue,
           borderTopWidth: 0,
           elevation: 10,
           height: 60,
+
         },
         tabBarIcon: ({ color, size, focused }) => {
           let iconName = '';

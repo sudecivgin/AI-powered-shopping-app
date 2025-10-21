@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import {
   View, Text, StyleSheet, TextInput, Pressable,
   KeyboardAvoidingView, Platform, ScrollView, StatusBar,
-  ImageBackground, Image, Alert, ActivityIndicator,   
+  ImageBackground, Image, Alert, ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -54,16 +54,16 @@ const LoginScreen: React.FC<Props> = ({
   const mapFirebaseError = (e: any) => {
     const code = e?.code ?? "";
     if (code.includes("invalid-credential") || code.includes("wrong-password"))
-      return "E-posta veya şifre hatalı.";
+      return "Email or password is incorrect.";
     if (code.includes("user-not-found"))
-      return "Böyle bir kullanıcı bulunamadı.";
+      return "No user found with this email.";
     if (code.includes("network-request-failed"))
-      return "Ağ hatası. İnternet bağlantını kontrol et.";
+      return "Network error. Please check your internet connection.";
     if (code.includes("too-many-requests"))
-      return "Çok fazla deneme. Biraz sonra tekrar dene.";
+      return "Too many attempts. Please try again later.";
     if (code.includes("email-already-in-use"))
-      return "Bu e-posta zaten kayıtlı.";
-    return e?.message ?? "Bilinmeyen bir hata oluştu.";
+      return "This email is already registered.";
+    return e?.message ?? "An unknown error occurred.";
   };
 
   const goToWelcome = (displayName?: string) => {
@@ -90,7 +90,7 @@ const LoginScreen: React.FC<Props> = ({
       await fbLogin({ email: email.trim(), password });
       goToWelcome();
     } catch (e: any) {
-      Alert.alert("Giriş Hatası", mapFirebaseError(e));
+      Alert.alert("Login Error", mapFirebaseError(e));
       console.log("fbLogin error", e);
     } finally {
       setLoading(false);
@@ -105,7 +105,7 @@ const LoginScreen: React.FC<Props> = ({
       await fbRegister({ email: email.trim(), password });
       goToWelcome();
     } catch (e: any) {
-      Alert.alert("Kayıt Hatası", mapFirebaseError(e));
+      Alert.alert("Sign Up Error", mapFirebaseError(e));
       console.log("fbRegister error", e);
     } finally {
       setLoading(false);
@@ -115,54 +115,52 @@ const LoginScreen: React.FC<Props> = ({
   const handleForgotPassword = async () => {
     try {
       if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-        Alert.alert("Uyarı", "Şifre sıfırlamak için geçerli bir e-posta gir.");
+        Alert.alert("Warning", "Please enter a valid email to reset your password.");
         return;
       }
       await fbForgotPassword(email.trim());
       onForgotPassword?.();
-      Alert.alert("Gönderildi", "E-posta ile şifre sıfırlama bağlantısı gönderildi.");
+      Alert.alert("Sent", "A password reset link has been sent to your email.");
     } catch (e: any) {
-      Alert.alert("Hata", mapFirebaseError(e));
+      Alert.alert("Error", mapFirebaseError(e));
     }
   };
 
   const handleGoogle = async () => {
-  if (loadingGoogle) return;
-  try {
-    setLoadingGoogle(true);
-    onGoogle?.();
+    if (loadingGoogle) return;
+    try {
+      setLoadingGoogle(true);
+      onGoogle?.();
 
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      await GoogleSignin.signIn();
 
-    await GoogleSignin.signIn();
+      const { idToken } = await GoogleSignin.getTokens();
+      if (!idToken) {
+        throw new Error("Failed to get Google idToken.");
+      }
 
-    const { idToken } = await GoogleSignin.getTokens(); 
+      const credential = auth.GoogleAuthProvider.credential(idToken);
+      const userCred = await auth().signInWithCredential(credential);
 
-    if (!idToken) {
-      throw new Error('Google idToken alınamadı.');
+      const displayName =
+        userCred?.user?.displayName || (userCred?.additionalUserInfo as any)?.profile?.name;
+      goToWelcome(displayName);
+    } catch (err: any) {
+      if (err?.code === statusCodes.SIGN_IN_CANCELLED) {
+        // user cancelled; no alert needed
+      } else if (err?.code === statusCodes.IN_PROGRESS) {
+        Alert.alert("Info", "A sign-in operation is already in progress.");
+      } else if (err?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        Alert.alert("Error", "Google Play Services is not available or needs update.");
+      } else {
+        Alert.alert("Error", err?.message ?? "Google sign-in failed.");
+        console.log("Google sign-in error:", err);
+      }
+    } finally {
+      setLoadingGoogle(false);
     }
-
-  
-    const credential = auth.GoogleAuthProvider.credential(idToken);
-    const userCred = await auth().signInWithCredential(credential);
-
-    const displayName =
-      userCred?.user?.displayName || (userCred?.additionalUserInfo as any)?.profile?.name;
-    goToWelcome(displayName);
-  } catch (err: any) {
-    if (err?.code === statusCodes.SIGN_IN_CANCELLED) {
-    } else if (err?.code === statusCodes.IN_PROGRESS) {
-      Alert.alert('Bilgi', 'Zaten bir giriş işlemi sürüyor.');
-    } else if (err?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      Alert.alert('Hata', 'Google Play Services yüklü/güncel değil.');
-    } else {
-      Alert.alert('Hata', err?.message ?? 'Google ile giriş başarısız.');
-      console.log('Google sign-in error:', err);
-    }
-  } finally {
-    setLoadingGoogle(false);
-  }
-};
+  };
 
   return (
     <View style={styles.root}>
@@ -197,8 +195,8 @@ const LoginScreen: React.FC<Props> = ({
 
               <Pressable
                 onPress={() => setTab("signup")}
-                style={[styles.tabbtn, tab === "signup" && styles.tabBtnActive]}>
-
+                style={[styles.tabbtn, tab === "signup" && styles.tabBtnActive]}
+              >
                 <Text style={[styles.tabText, tab === "signup" && styles.tabTextActive]}>
                   Sign Up
                 </Text>
@@ -236,8 +234,8 @@ const LoginScreen: React.FC<Props> = ({
                 secureTextEntry
                 style={styles.input}
                 returnKeyType={tab === "login" ? "done" : "next"}
-                onSubmitEditing={tab === "login" ? handleLogin : undefined}/>
-
+                onSubmitEditing={tab === "login" ? handleLogin : undefined}
+              />
             </View>
 
             {tab === "signup" && (
@@ -250,8 +248,8 @@ const LoginScreen: React.FC<Props> = ({
                   secureTextEntry
                   style={styles.input}
                   returnKeyType="done"
-                  onSubmitEditing={handleRegister}/>
-
+                  onSubmitEditing={handleRegister}
+                />
               </View>
             )}
 
@@ -265,8 +263,8 @@ const LoginScreen: React.FC<Props> = ({
               <Pressable
                 onPress={handleLogin}
                 disabled={loading}
-                style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}>
-
+                style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
+              >
                 <Text style={styles.primaryBtnText}>{loading ? "..." : "Login"}</Text>
               </Pressable>
             ) : (

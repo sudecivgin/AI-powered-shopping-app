@@ -4,7 +4,7 @@ import { fbGetIdToken } from '../services/firebaseAuth';
 
 const api = axios.create({
   baseURL: BASE_URL,
- timeout: 20000,
+ timeout: 8000,
 });
 
 api.interceptors.request.use(async (cfg) => {
