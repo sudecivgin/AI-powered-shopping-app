@@ -1,4 +1,4 @@
-import api from '../lib/api';
+import { api } from '../lib/api';
 import auth from '@react-native-firebase/auth';
 
 export type User = {

@@ -12,7 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
-import api from '../lib/api'; 
+import { api } from '../lib/api';
 import Colors from '../constants/Colors';
 import Fonts from '../constants/Fonts';
 import { Pressable, TextInput } from 'react-native';

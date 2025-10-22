@@ -1,4 +1,4 @@
-import api from '../lib/api';
+import { api } from '../lib/api';
 
 export async function getUsers() {
   const res = await api.get('/api/Users');

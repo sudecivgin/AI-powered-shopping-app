@@ -1,19 +1,15 @@
 import axios from 'axios';
-import { BASE_URL } from '../services/config';
-import { fbGetIdToken } from '../services/firebaseAuth';
+import { Platform } from 'react-native';
 
-const api = axios.create({
-  baseURL: BASE_URL,
- timeout: 8000,
+const PORT = 5147; 
+
+const DEV_BASE =
+  Platform.OS === 'android'
+    ? `http://10.0.2.2:${PORT}`  
+    : `http://localhost:${PORT}`; 
+
+export const api = axios.create({
+  baseURL: __DEV__ ? DEV_BASE : 'http://192.168.1.34:5147', 
+  timeout: 15000,
+    headers: { 'Content-Type': 'application/json' },
 });
-
-api.interceptors.request.use(async (cfg) => {
-  const token = await fbGetIdToken();
-  if (token) {
-    cfg.headers = cfg.headers ?? {};
-    (cfg.headers as any).Authorization = `Bearer ${token}`;
-  }
-  return cfg;
-});
-
-export default api;

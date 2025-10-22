@@ -1,4 +1,6 @@
-import Config from 'react-native-config';
+import { Platform } from 'react-native';
 
-export const BASE_URL =
-  Config.BASE_URL?.trim().replace(/\/+$/, '') || 'http://10.0.2.2:5147';
+export const BASE_URL = Platform.select({
+  ios: 'http://localhost:7046',    
+  android: 'http://10.0.2.2:7046',  
+})!;
