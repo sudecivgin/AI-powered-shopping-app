@@ -1,10 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, Linking } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { BackendProduct } from '../types/product';
-
-const FAV_KEY = 'favorites:v1';
+import { isFavorite, toggleFavorite } from '../storage/favorites';
 
 type Props = {
   item: BackendProduct;
@@ -22,49 +20,20 @@ export default function ProductCard({ item, selectable, selected, onToggleSelect
   const [isFav, setIsFav] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(FAV_KEY);
-        const favs: string[] = raw ? JSON.parse(raw) : [];
-        setIsFav(favs.includes(item.productUrl));
-      } catch (e) {
-        console.log('Fav load error', e);
-      }
-    })();
+    (async () => setIsFav(await isFavorite(item.productUrl)))();
   }, [item.productUrl]);
 
-  const toggleFavorite = async () => {
-    try {
-      const raw = await AsyncStorage.getItem(FAV_KEY);
-      const favs: string[] = raw ? JSON.parse(raw) : [];
-      let updated: string[];
-
-      if (favs.includes(item.productUrl)) {
-        updated = favs.filter((f) => f !== item.productUrl);
-        setIsFav(false);
-      } else {
-        updated = [...favs, item.productUrl];
-        setIsFav(true);
-      }
-      await AsyncStorage.setItem(FAV_KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.log('Fav save error', e);
-    }
+  const onHeart = async () => {
+    const nowFav = await toggleFavorite(item);
+    setIsFav(nowFav);
   };
 
   const handlePress = () => {
-    if (selectable) {
-      onToggleSelect?.();
-      return;
-    }
-    if (item.productUrl) {
-      Linking.openURL(item.productUrl).catch(() => {});
-    }
+    if (selectable) { onToggleSelect?.(); return; }
+    if (item.productUrl) Linking.openURL(item.productUrl).catch(() => {});
   };
 
-  const handleLongPress = () => {
-    onToggleSelect?.();
-  };
+  const handleLongPress = () => { onToggleSelect?.(); };
 
   return (
     <TouchableOpacity
@@ -77,31 +46,19 @@ export default function ProductCard({ item, selectable, selected, onToggleSelect
     >
       {(selectable || selected) && (
         <View style={s.checkbox}>
-          <Icon
-            name={selected ? 'checkbox' : 'square-outline'}
-            size={24}
-            color={selected ? '#22c55e' : '#9aa0a6'}
-          />
+          <Icon name={selected ? 'checkbox' : 'square-outline'} size={24} color={selected ? '#1a803fff' : '#9aa0a6'} />
         </View>
       )}
 
       {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={s.img} />}
-      
+
       <View style={{ flex: 1 }}>
         <View style={s.header}>
           <Text numberOfLines={2} style={s.title}>{item.productName}</Text>
 
           {!selectable && (
-            <TouchableOpacity 
-              onPress={toggleFavorite} 
-              style={s.heartBtn} 
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Icon
-                name={isFav ? 'heart' : 'heart-outline'}
-                size={22}
-                color={isFav ? '#ff4d6d' : '#ccc'}
-              />
+            <TouchableOpacity onPress={onHeart} style={s.heartBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Icon name={isFav ? 'heart' : 'heart-outline'} size={22} color={isFav ? '#ff4d6d' : '#ccc'} />
             </TouchableOpacity>
           )}
         </View>
@@ -115,7 +72,7 @@ export default function ProductCard({ item, selectable, selected, onToggleSelect
 
         {!selectable && (
           <View style={s.linkBtn}>
-            <Text style={s.linkText}>Ürüne Git</Text>
+            <Text style={s.linkText}>Go to Product</Text>
           </View>
         )}
       </View>
@@ -136,7 +93,7 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   cardSelected: {
-    borderColor: '#22c55e',
+    borderColor: '#1a803fff',
     backgroundColor: '#102118',
     borderWidth: 2,
   },
@@ -146,52 +103,52 @@ const s = StyleSheet.create({
     right: 10,
     zIndex: 2,
     backgroundColor: '#151a23dd',
-    borderRadius: 6,
+    borderRadius: 4,
     padding: 2,
   },
-  img: { 
-    width: 84, 
-    height: 84, 
-    borderRadius: 12, 
-    backgroundColor: '#1e2430' 
+  img: {
+    width: 84,
+    height: 84,
+    borderRadius: 12,
+    backgroundColor: '#1e2430',
   },
-  header: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: 4,
   },
-  title: { 
-    flex: 1, 
-    fontSize: 16, 
-    fontWeight: '800', 
-    color: '#e8eaed', 
+  title: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#e8eaed',
     marginRight: 10,
     lineHeight: 20,
   },
-  heartBtn: { 
-    padding: 4, 
-    marginLeft: 8 
+  heartBtn: {
+    padding: 4,
+    marginLeft: 8,
   },
-  sub: { 
-    fontSize: 12, 
-    color: '#9aa0a6', 
+  sub: {
+    fontSize: 12,
+    color: '#9aa0a6',
     marginTop: 2,
     lineHeight: 16,
   },
-  footer: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    justifyContent: 'space-between', 
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 8,
   },
-  price: { 
-    fontSize: 16, 
-    fontWeight: '800', 
-    color: '#e8eaed' 
+  price: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#e8eaed',
   },
-  platform: { 
-    fontSize: 12, 
+  platform: {
+    fontSize: 12,
     color: '#8aa4ff',
     fontWeight: '600',
   },
@@ -203,9 +160,10 @@ const s = StyleSheet.create({
     backgroundColor: '#14a5a3',
     borderRadius: 8,
   },
-  linkText: { 
-    color: '#fff', 
+  linkText: {
+    color: '#fff',
     fontWeight: '700',
     fontSize: 12,
   },
 });
+

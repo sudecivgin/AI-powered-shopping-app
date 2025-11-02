@@ -141,32 +141,71 @@ export default function HomeScreen() {
     </SafeAreaView>
   );
 }
-
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0d0f14' },
-  container: { flex: 1, backgroundColor: '#0d0f14', paddingHorizontal: 16, paddingTop: 60 },
-  row: { flexDirection: 'row', gap: 8, marginBottom: 12, marginTop: 20 },
+  safe: {
+    flex: 1,
+    backgroundColor: '#0d0f14',
+  },
+  container: {
+    flex: 1,
+    backgroundColor: '#0d0f14',
+    paddingHorizontal: 16,
+    paddingTop: 60,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+    marginTop: 20,
+  },
   input: {
-    flex: 1, height: 50, borderWidth: 1, borderColor: '#2a2e36', borderRadius: 14,
-    paddingHorizontal: 14, fontFamily: Fonts.bold, fontSize: RFValue(15),
-    color: '#e6e6e6', backgroundColor: '#141821',
+    flex: 1,
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#2a2e36',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(15),
+    color: '#e6e6e6',
+    backgroundColor: '#141821',
   },
   suggestBox: {
-    backgroundColor: '#141821', borderWidth: 1, borderColor: '#2a2e36',
-    borderRadius: 12, padding: 8, marginBottom: 8,
+    backgroundColor: '#141821',
+    borderWidth: 1,
+    borderColor: '#2a2e36',
+    borderRadius: 12,
+    padding: 8,
+    marginBottom: 8,
   },
   suggestText: {
-    color: '#e6e6e6', fontFamily: Fonts.bold, fontSize: RFValue(13),
+    color: '#e6e6e6',
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(13),
     paddingVertical: 6,
   },
   err: {
-    color: '#ff6b6b', marginTop: 8, fontFamily: Fonts.semiBold, textAlign: 'center',
+    color: '#ff6b6b',
+    marginTop: 8,
+    fontFamily: Fonts.semiBold,
+    textAlign: 'center',
   },
-  analyzing: { color: '#9aa0a6', marginTop: 8, fontFamily: Fonts.bold },
+  analyzing: {
+    color: '#9aa0a6',
+    marginTop: 8,
+    fontFamily: Fonts.bold,
+  },
   summary: {
-    color: '#9aa0a6', marginBottom: 8, marginTop: 8, fontFamily: Fonts.bold, textAlign: 'center',
+    color: '#9aa0a6',
+    marginBottom: 8,
+    marginTop: 8,
+    fontFamily: Fonts.bold,
+    textAlign: 'center',
   },
   empty: {
-    color: '#9aa0a6', fontFamily: Fonts.semiBold, textAlign: 'center', marginTop: 20,
+    color: '#9aa0a6',
+    fontFamily: Fonts.semiBold,
+    textAlign: 'center',
+    marginTop: 20,
   },
 });

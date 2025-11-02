@@ -27,11 +27,30 @@ const GoogleIcon = require("../assets/icons/google.png");
 const FIELD_BG = "#1d2a3a";
 const PRIMARY = "#14a5a3ff";
 
-// 🔹 basit yardımcılar
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const emailFormatErr = (v: string) => (v.trim().length === 0 ? "Email is required." : (!EMAIL_RE.test(v.trim()) ? "Enter a valid email." : ""));
-const passwordErr = (v: string) => (v.length === 0 ? "Password is required." : (v.length < 6 ? "Minimum 6 characters." : ""));
-const confirmErr = (p: string, c: string) => (c.length === 0 ? "Please re-enter password." : (p !== c ? "Passwords do not match." : ""));
+const emailFormatErr = (v: string) =>
+  v.trim().length === 0 ? "Email is required." :
+  (!EMAIL_RE.test(v.trim()) ? "Enter a valid email." : "");
+const passwordErr = (v: string) => {
+  if (v.length === 0) return "Password is required.";
+  if (v.length < 6) return "Minimum 6 characters.";
+
+  const hasNumber = /\d/.test(v);
+  const hasSymbol = /[!@#$%^&*(),.?":{}|<>]/.test(v);
+
+  if (!hasNumber && !hasSymbol)
+    return "Password must include at least one number and one symbol.";
+  if (!hasNumber)
+    return "Password must include at least one number.";
+  if (!hasSymbol)
+    return "Password must include at least one symbol.";
+
+  return "";
+};
+
+const confirmErr = (p: string, c: string) =>
+  c.length === 0 ? "Please re-enter password." :
+  (p !== c ? "Passwords do not match." : "");
 
 const LoginScreen: React.FC<Props> = ({
   initialTab = "login",
@@ -54,12 +73,19 @@ const LoginScreen: React.FC<Props> = ({
   const [confirmError, setConfirmError] = useState<string>("");
 
   const [emailBusy, setEmailBusy] = useState(false);
-  const [emailTaken, setEmailTaken] = useState<boolean | null>(null); // null: bilinmiyor
+  const [emailTaken, setEmailTaken] = useState<boolean | null>(null);
+
+  // NEW: touched bayrakları
+  const [emailTouched, setEmailTouched] = useState(false);     // NEW
+  const [passwordTouched, setPasswordTouched] = useState(false); // NEW
+  const [confirmTouched, setConfirmTouched] = useState(false);   // NEW
 
   useEffect(() => {
     const err = emailFormatErr(email);
     setEmailError(err);
-    if (tab === "signup" && !err && email.trim()) {
+
+    // e-posta kullanılabilirlik kontrolünü sadece yazmaya başladıktan sonra yap
+    if (tab === "signup" && emailTouched && !err && email.trim()) {  // NEW
       setEmailBusy(true);
       setEmailTaken(null);
       const t = setTimeout(async () => {
@@ -71,13 +97,13 @@ const LoginScreen: React.FC<Props> = ({
         } finally {
           setEmailBusy(false);
         }
-      }, 350); 
+      }, 350);
       return () => clearTimeout(t);
     } else {
       setEmailBusy(false);
       setEmailTaken(null);
     }
-  }, [email, tab]);
+  }, [email, tab, emailTouched]);
 
   useEffect(() => {
     setPasswordError(passwordErr(password));
@@ -97,7 +123,7 @@ const LoginScreen: React.FC<Props> = ({
 
   const canSignup = useMemo(() => {
     const okFormat = !emailError;
-    const okNotTaken = emailTaken === false || emailTaken === null; 
+    const okNotTaken = emailTaken === false || emailTaken === null;
     const okPass = !passwordError;
     const okConfirm = !confirmError && confirm.length > 0;
     return okFormat && okNotTaken && okPass && okConfirm && !emailBusy;
@@ -125,12 +151,7 @@ const LoginScreen: React.FC<Props> = ({
 
     navigation.reset({
       index: 0,
-      routes: [
-        {
-          name: "Welcome",
-          params: { name, next: "MainTabs" },
-        } as any,
-      ],
+      routes: [{ name: "Welcome", params: { name, next: "MainTabs" } } as any],
     });
   };
 
@@ -278,18 +299,24 @@ const LoginScreen: React.FC<Props> = ({
             <View style={styles.inputWrapper}>
               <TextInput
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(t) => {                      
+                  if (!emailTouched) setEmailTouched(true);  
+                  setEmail(t);                              
+                }}
                 placeholder="Email"
                 placeholderTextColor="#93a4b8"
                 autoCapitalize="none"
                 keyboardType="email-address"
-                style={[styles.input, (!!emailError || emailTaken) && styles.inputError]}
+                style={[
+                  styles.input,
+                  emailTouched && (!!emailError || emailTaken) && styles.inputError, 
+                ]}
                 returnKeyType="next"
               />
-              {/* anlık hata */}
-              {!!emailError && <Text style={styles.errText}>{emailError}</Text>}
-              {/* kullanılabilirlik */}
-              {tab === "signup" && (
+              {emailTouched && !!emailError && (          
+                <Text style={styles.errText}>{emailError}</Text>
+              )}
+              {tab === "signup" && emailTouched && (      
                 <>
                   {emailBusy && <Text style={styles.infoText}>Checking email…</Text>}
                   {emailTaken === true && !emailError && (
@@ -305,31 +332,46 @@ const LoginScreen: React.FC<Props> = ({
             <View style={styles.inputWrapper}>
               <TextInput
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(t) => {                     
+                  if (!passwordTouched) setPasswordTouched(true);
+                  setPassword(t);
+                }}
                 placeholder="Password"
                 placeholderTextColor="#93a4b8"
                 secureTextEntry
-                style={[styles.input, !!passwordError && styles.inputError]}
+                style={[
+                  styles.input,
+                  passwordTouched && !!passwordError && styles.inputError,
+                ]}
                 returnKeyType={tab === "login" ? "done" : "next"}
                 onSubmitEditing={tab === "login" ? handleLogin : undefined}
               />
-              {!!passwordError && <Text style={styles.errText}>{passwordError}</Text>}
+              {passwordTouched && !!passwordError && (     
+                <Text style={styles.errText}>{passwordError}</Text>
+              )}
             </View>
 
-            {/* CONFIRM (signup) */}
             {tab === "signup" && (
               <View style={styles.inputWrapper}>
                 <TextInput
                   value={confirm}
-                  onChangeText={setConfirm}
+                  onChangeText={(t) => {                   
+                    if (!confirmTouched) setConfirmTouched(true);
+                    setConfirm(t);
+                  }}
                   placeholder="Confirm password"
                   placeholderTextColor="#93a4b8"
                   secureTextEntry
-                  style={[styles.input, !!confirmError && styles.inputError]}
+                  style={[
+                    styles.input,
+                    confirmTouched && !!confirmError && styles.inputError, 
+                  ]}
                   returnKeyType="done"
                   onSubmitEditing={handleRegister}
                 />
-                {!!confirmError && <Text style={styles.errText}>{confirmError}</Text>}
+                {confirmTouched && !!confirmError && (    
+                  <Text style={styles.errText}>{confirmError}</Text>
+                )}
               </View>
             )}
 
@@ -339,7 +381,6 @@ const LoginScreen: React.FC<Props> = ({
               </Pressable>
             )}
 
-            {/* PRIMARY ACTION */}
             {tab === "login" ? (
               <Pressable
                 onPress={handleLogin}
@@ -386,51 +427,161 @@ const LoginScreen: React.FC<Props> = ({
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0a1118" },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(7, 12, 16, 0.45)" },
-  flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingVertical: 28, justifyContent: "center" },
+  root: {
+    flex: 1,
+    backgroundColor: '#0a1118',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(7, 12, 16, 0.45)',
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 28,
+    justifyContent: 'center',
+  },
   card: {
-    backgroundColor: CARD_BG, borderRadius: 24, padding: 22, borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)", shadowColor: "#000", shadowOpacity: 0.3,
-    shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12,
+    backgroundColor: CARD_BG,
+    borderRadius: 24,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
   },
   tabs: {
-    flexDirection: "row", backgroundColor: "#0f1820", borderRadius: 14, padding: 4,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", marginBottom: 14,
+    flexDirection: 'row',
+    backgroundColor: '#0f1820',
+    borderRadius: 14,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    marginBottom: 14,
   },
-  tabbtn: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 10 },
-  tabBtnActive: { backgroundColor: "#121c26", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
-  tabText: { color: "#9fb2c8", fontFamily: Fonts.bold },
-  tabTextActive: { color: PRIMARY },
-  title: { color: "#e6eef7", fontSize: 28, textAlign: "center", fontFamily: Fonts.bold },
-  subtitle: { marginTop: 6, color: "#9fb2c8", textAlign: "center", fontFamily: Fonts.bold },
-  inputWrapper: { marginTop: 18 },
+  tabbtn: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: 10,
+  },
+  tabBtnActive: {
+    backgroundColor: '#121c26',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  tabText: {
+    color: '#9fb2c8',
+    fontFamily: Fonts.bold,
+  },
+  tabTextActive: {
+    color: PRIMARY,
+  },
+  title: {
+    color: '#e6eef7',
+    fontSize: 28,
+    textAlign: 'center',
+    fontFamily: Fonts.bold,
+  },
+  subtitle: {
+    marginTop: 6,
+    color: '#9fb2c8',
+    textAlign: 'center',
+    fontFamily: Fonts.bold,
+  },
+  inputWrapper: {
+    marginTop: 18,
+  },
   input: {
-    backgroundColor: FIELD_BG, color: "#e6eef7", paddingHorizontal: 16,
+    backgroundColor: FIELD_BG,
+    color: '#e6eef7',
+    paddingHorizontal: 16,
     paddingVertical: Platform.select({ ios: 14, android: 12 }),
-    borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
     fontFamily: Fonts.bold,
   },
   // 🔹 hata stili
-  inputError: { borderColor: "#e86a6a", backgroundColor: "#1f242c" },
-  errText: { marginTop: 6, color: "#e86a6a", fontFamily: Fonts.bold, fontSize: 12 },
-  okText: { marginTop: 6, color: "#35d0a3", fontFamily: Fonts.bold, fontSize: 12 },
-  infoText: { marginTop: 6, color: "#9fb2c8", fontFamily: Fonts.bold, fontSize: 12 },
-  forgotRow: { alignSelf: "flex-end", marginTop: 10 },
-  link: { color: PRIMARY, fontFamily: Fonts.bold },
+  inputError: {
+    borderColor: '#e86a6a',
+    backgroundColor: '#1f242c',
+  },
+  errText: {
+    marginTop: 6,
+    color: '#e86a6a',
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+  },
+  okText: {
+    marginTop: 6,
+    color: '#35d0a3',
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+  },
+  infoText: {
+    marginTop: 6,
+    color: '#9fb2c8',
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+  },
+  forgotRow: {
+    alignSelf: 'flex-end',
+    marginTop: 10,
+  },
+  link: {
+    color: PRIMARY,
+    fontFamily: Fonts.bold,
+  },
   primaryBtn: {
-    marginTop: 14, backgroundColor: PRIMARY, borderRadius: 14, paddingVertical: 14,
-    alignItems: "center", justifyContent: "center",
+    marginTop: 14,
+    backgroundColor: PRIMARY,
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  primaryBtnText: { color: "#00131f", fontFamily: Fonts.bold, fontSize: 16 },
+  primaryBtnText: {
+    color: '#00131f',
+    fontFamily: Fonts.bold,
+    fontSize: 16,
+  },
   googleBtn: {
-    marginTop: 24, backgroundColor: "#131c26", borderRadius: 14, paddingVertical: 12,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    marginTop: 24,
+    backgroundColor: '#131c26',
+    borderRadius: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
-  separator: { height: 1, backgroundColor: "rgba(255,255,255,0.08)", marginTop: 18 },
-  googleText: { color: "#e6eef7", fontFamily: Fonts.bold },
-  footerRow: { flexDirection: "row", justifyContent: "center", marginTop: 18 },
-  googleIcon: { width: 24, height: 24, marginRight: 8, resizeMode: "contain" },
+  separator: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    marginTop: 18,
+  },
+  googleText: {
+    color: '#e6eef7',
+    fontFamily: Fonts.bold,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 18,
+  },
+  googleIcon: {
+    width: 24,
+    height: 24,
+    marginRight: 8,
+    resizeMode: 'contain',
+  },
 });
