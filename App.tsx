@@ -7,7 +7,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 import messaging from '@react-native-firebase/messaging';
 import notifee, { AndroidImportance } from '@notifee/react-native';
-import axios from 'axios'; 
+import axios from 'axios';
 
 export default function App() {
   const isDark = useColorScheme() === 'dark';
@@ -36,7 +36,7 @@ export default function App() {
       console.log('FCM TOKEN:', fcmToken);
 
       try {
-        await axios.post('http://10.0.2.2:5147/api/notifications/register', { fcmToken });
+        await axios.post('http://10.0.2.2:7046/api/notifications/register', { fcmToken });
       } catch (e) {
         console.log('Token register failed:', (e as any)?.message);
       }
@@ -55,7 +55,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <StatusBar
+        barStyle={'light-content'}
+        backgroundColor="transparent"
+        translucent={true}
+      />
       <NavigationContainer>
         <AppNavigator />
       </NavigationContainer>
