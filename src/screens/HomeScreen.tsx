@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TextInput, FlatList,
   ActivityIndicator, StyleSheet, Keyboard,
-  SafeAreaView, Platform, TouchableOpacity
+  SafeAreaView, TouchableOpacity
 } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { fetchScrapedProducts } from '../services/scrape';
@@ -35,7 +35,11 @@ export default function HomeScreen() {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
-    (async () => setHistory(await getHistory()))();
+    (async () => {
+      const list = await getHistory();
+      // ts'e göre yeni->eski
+      setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
+    })();
   }, []);
 
   const sorted = useMemo(
@@ -49,19 +53,26 @@ export default function HomeScreen() {
     if (!u) { setError('Please enter a product link.'); return; }
     if (!isValidUrl(u)) { setError('Please enter a valid URL (e.g., https://www.trendyol.com/...).'); return; }
 
+    setLoading(true);
+    Keyboard.dismiss();
+
     try {
-      setLoading(true);
-      Keyboard.dismiss();
-
-      await addToHistory(u);
-      setHistory(await getHistory());
-
       const data = await fetchScrapedProducts(u);
       setProducts(data);
-      if (!data.length) setError('No results returned.');
+
+      const ok = Array.isArray(data) && data.length > 0;
+      if (!ok) {
+        setError('No results returned.');
+        return;
+      }
+
+      await addToHistory(u);
+
+      const list = await getHistory();
+      setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
     } catch (e: any) {
-      setError('Request failed. Check Base URL/port/CORS.');
       console.log('scrape err:', e?.message);
+      setError('Request failed. Check Base URL/port/CORS.');
     } finally {
       setLoading(false);
       setShowSuggestions(false);
@@ -83,7 +94,7 @@ export default function HomeScreen() {
             value={url}
             onChangeText={t => {
               setUrl(t);
-              if (t.length > 0) setShowSuggestions(true);
+              setShowSuggestions(t.length > 0);
             }}
             placeholder="Paste the product link here..."
             placeholderTextColor="#7a7a7a"
@@ -95,9 +106,6 @@ export default function HomeScreen() {
             enablesReturnKeyAutomatically
             onFocus={() => setShowSuggestions(true)}
             onSubmitEditing={onAnalyze}
-            onKeyPress={(e) => {
-              if (Platform.OS === 'android' && e.nativeEvent.key === 'Enter') onAnalyze();
-            }}
             style={s.input}
           />
         </View>
@@ -141,71 +149,23 @@ export default function HomeScreen() {
     </SafeAreaView>
   );
 }
+
 const s = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: '#0d0f14',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#0d0f14',
-    paddingHorizontal: 16,
-    paddingTop: 60,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-    marginTop: 20,
-  },
+  safe: { flex: 1, backgroundColor: '#0d0f14' },
+  container: { flex: 1, backgroundColor: '#0d0f14', paddingHorizontal: 16, paddingTop: 60 },
+  row: { flexDirection: 'row', gap: 8, marginBottom: 12, marginTop: 20 },
   input: {
-    flex: 1,
-    height: 50,
-    borderWidth: 1,
-    borderColor: '#2a2e36',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontFamily: Fonts.bold,
-    fontSize: RFValue(15),
-    color: '#e6e6e6',
-    backgroundColor: '#141821',
+    flex: 1, height: 50, borderWidth: 1, borderColor: '#2a2e36', borderRadius: 14,
+    paddingHorizontal: 14, fontFamily: Fonts.bold, fontSize: RFValue(15),
+    color: '#e6e6e6', backgroundColor: '#141821',
   },
   suggestBox: {
-    backgroundColor: '#141821',
-    borderWidth: 1,
-    borderColor: '#2a2e36',
-    borderRadius: 12,
-    padding: 8,
-    marginBottom: 8,
+    backgroundColor: '#141821', borderWidth: 1, borderColor: '#2a2e36',
+    borderRadius: 12, padding: 8, marginBottom: 8,
   },
-  suggestText: {
-    color: '#e6e6e6',
-    fontFamily: Fonts.bold,
-    fontSize: RFValue(13),
-    paddingVertical: 6,
-  },
-  err: {
-    color: '#ff6b6b',
-    marginTop: 8,
-    fontFamily: Fonts.semiBold,
-    textAlign: 'center',
-  },
-  analyzing: {
-    color: '#9aa0a6',
-    marginTop: 8,
-    fontFamily: Fonts.bold,
-  },
-  summary: {
-    color: '#9aa0a6',
-    marginBottom: 8,
-    marginTop: 8,
-    fontFamily: Fonts.bold,
-    textAlign: 'center',
-  },
-  empty: {
-    color: '#9aa0a6',
-    fontFamily: Fonts.semiBold,
-    textAlign: 'center',
-    marginTop: 20,
-  },
+  suggestText: { color: '#e6e6e6', fontFamily: Fonts.bold, fontSize: RFValue(13), paddingVertical: 6 },
+  err: { color: '#ff6b6b', marginTop: 8, fontFamily: Fonts.semiBold, textAlign: 'center' },
+  analyzing: { color: '#9aa0a6', marginTop: 8, fontFamily: Fonts.bold },
+  summary: { color: '#9aa0a6', marginBottom: 8, marginTop: 8, fontFamily: Fonts.bold, textAlign: 'center' },
+  empty: { color: '#9aa0a6', fontFamily: Fonts.semiBold, textAlign: 'center', marginTop: 20 },
 });

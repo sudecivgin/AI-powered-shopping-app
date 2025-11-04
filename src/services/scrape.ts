@@ -2,7 +2,7 @@ import { api } from '../lib/api';
 import type { BackendProduct } from '../types/product';
 
 export async function fetchScrapedProducts(url: string): Promise<BackendProduct[]> {
-  const res = await api.post('/api/ProductScraping/scrape', null, {
+  const res = await api.post('/api/ProductScraping/scrape', {
     url: url,
   });
 

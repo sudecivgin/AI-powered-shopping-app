@@ -2,9 +2,9 @@ import { api } from "../lib/api";
 import axios, { AxiosError } from "axios";
 
 export type SearchHistoryItem = {
-  id: string;     // normalize edilmiş URL ya da key
-  value: string;  // ekranda göstereceğin ham değer
-  ts: number;     // timestamp (ms)
+  id: string;    
+  value: string; 
+  ts: number;    
 };
 
 export function normalizeInput(v: string) {
@@ -22,8 +22,8 @@ export function normalizeInput(v: string) {
 }
 
 const PATHS = {
-  add: "/api/SearchHistory/add",       // POST /api/SearchHistory/add
-  recent: "/api/SearchHistory/recent", // GET  /api/SearchHistory/recent
+  add: "/api/SearchHistory/add",      
+  recent: "/api/SearchHistory/recent", 
 } as const;
 
 const safe = (v: any) => {

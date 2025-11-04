@@ -11,9 +11,28 @@ type Props = {
   onToggleSelect?: () => void;
 };
 
-function formatPrice(n?: number, currency?: string) {
-  if (typeof n !== 'number') return '';
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: currency || 'TRY' }).format(n);
+function formatPrice(n?: number | string, currency?: string) {
+  if (n === undefined || n === null) return '—';
+
+  const toNumber = (val: number | string) => {
+    if (typeof val === 'number') return val;
+    const cleaned = String(val)
+      .replace(/[^\d,.-]/g, '')  
+      .replace(/\.(?=\d{3}(\D|$))/g, '') 
+      .replace(',', '.');         
+    const num = Number(cleaned);
+    return isFinite(num) ? num : NaN;
+  };
+
+  const num = toNumber(n);
+  if (isNaN(num)) {
+    return String(n);
+  }
+
+  return new Intl.NumberFormat('tr-TR', {
+    style: 'currency',
+    currency: currency || 'TRY',
+  }).format(num);
 }
 
 export default function ProductCard({ item, selectable, selected, onToggleSelect }: Props) {

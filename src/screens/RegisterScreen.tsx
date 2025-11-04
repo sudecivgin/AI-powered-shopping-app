@@ -34,20 +34,25 @@ export default function RegisterScreen() {
   const [error, setError] = useState<string>('');
   const [refreshing, setRefreshing] = useState(false);
   const [urlInput, setUrlInput] = useState(''); 
+  
 
-  const fetchProducts = useCallback(async () => {
-    setError('');
-    setLoading(true);
-    try {
-      const res = await api.get<BackendProduct[]>('/scrape');
-      setProducts(res.data || []);
-    } catch (e) {
-      console.error('Scrape fetch error', e);
-      setError('Ürünler alınamadı. Lütfen tekrar deneyin.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+const fetchProducts = useCallback(async () => {
+  console.log('[FE] fetchProducts çağrıldı:', new Date().toISOString());
+
+  setError('');
+  setLoading(true);
+
+  try {
+    const res = await api.get<BackendProduct[]>('/scrape');
+    setProducts(res.data || []);
+  } catch (e) {
+    console.error('Scrape fetch error', e);
+    setError('Ürünler alınamadı. Lütfen tekrar deneyin.');
+  } finally {
+    setLoading(false);
+  }
+}, []);
+
 
   useEffect(() => {
     fetchProducts();

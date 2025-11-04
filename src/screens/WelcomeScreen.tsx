@@ -44,7 +44,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
 
     let alive = true;
     (async () => {
-      await wait(20000);
+      await wait(1200);
       if (!alive) return;
       navigation.replace(next as keyof RootStackParamList);
     })();
