@@ -11,7 +11,6 @@ export const DarkTheme = {
   text: '#FFFFFF',
   card: '#1a1f25',
   primary: '#14a5a3',
-
   danger: '#FF453A',
 };
 

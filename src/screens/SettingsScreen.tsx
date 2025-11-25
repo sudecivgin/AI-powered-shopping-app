@@ -1,30 +1,302 @@
 import React from 'react';
-import { View, Text, Switch } from 'react-native';
+import {
+  View,
+  Text,
+  Switch,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Platform,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../theme/ThemeContext';
+import Fonts from '../constants/Fonts';
 
 export default function SettingsScreen() {
   const { theme, colors, toggleTheme } = useAppTheme();
   const isDark = theme === 'dark';
+  const insets = useSafeAreaInsets();
+  const cardBackground = (colors as any).card ?? (isDark ? '#111827' : '#F3F4F6');
+  const borderColor = (colors as any).border ?? (isDark ? '#1F2937' : '#E5E7EB');
+  const mutedTextColor = (colors as any).muted ?? (isDark ? '#9CA3AF' : '#6B7280');
+  const dangerColor = (colors as any).danger ?? '#EF4444';
 
   return (
-    <View
-      style={{
-        flex: 1,
-        padding: 20,
-        justifyContent: 'center',
-        backgroundColor: colors.background,
-      }}
-    >
-      <Text
-        style={{
-          color: colors.text,
-          fontSize: 18,
-          marginBottom: 12,
-        }}
+   <SafeAreaView
+  style={[
+    styles.safeArea,
+    {
+      backgroundColor: colors.background,
+      paddingTop: Platform.OS === 'ios' ? insets.top : 0,
+       paddingBottom: 0, 
+    },
+  ]}
+>
+      <View style={styles.header}>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
+      </View>
+
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
       >
-        Karanlık Tema
-      </Text>
-      <Switch value={isDark} onValueChange={toggleTheme} />
-    </View>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: cardBackground,
+              borderColor,
+            },
+          ]}
+        >
+          <View style={styles.profileRow}>
+            <View style={[styles.avatar, { backgroundColor: mutedTextColor }]}>
+              <Text style={styles.avatarText}>S</Text>
+            </View>
+            <View style={styles.profileTextContainer}>
+              <Text style={[styles.profileName, { color: colors.text }]}>
+                Sude Çıvgın
+              </Text>
+              <Text style={[styles.profileEmail, { color: mutedTextColor }]}>
+                sudecivgin2@gmail.com
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Manage Account</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
+          Appearance
+        </Text>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: cardBackground,
+              borderColor,
+            },
+          ]}
+        >
+          <View style={styles.row}>
+            <View style={styles.rowLeft}>
+              <Text style={[styles.rowText, { color: colors.text }]}>Dark Mode</Text>
+            </View>
+            <Switch value={isDark} onValueChange={toggleTheme} />
+          </View>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
+          App Preferences
+        </Text>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: cardBackground,
+              borderColor,
+            },
+          ]}
+        >
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Notifications</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Language</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Data Usage</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
+          Security & Privacy
+        </Text>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: cardBackground,
+              borderColor,
+            },
+          ]}
+        >
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Change Password</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Privacy Policy</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
+          Support
+        </Text>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: cardBackground,
+              borderColor,
+            },
+          ]}
+        >
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Help Center</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>Contact Support</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.row}>
+            <Text style={[styles.rowText, { color: colors.text }]}>About</Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.card,
+            styles.logoutCard,
+            {
+              borderColor,
+              backgroundColor: cardBackground,
+            },
+          ]}
+        >
+          <Text style={[styles.logoutText, { color: dangerColor }]}>Log Out</Text>
+        </TouchableOpacity>
+
+       
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+header: {
+  paddingHorizontal: 20,
+  paddingTop: 8,
+  paddingBottom: 14,
+      fontFamily: Fonts.semiBold,
+
+},
+
+  headerTitle: {
+    fontSize: 22,
+    fontFamily: Fonts.semiBold,
+    textAlign: 'center',
+  },
+
+  container: {
+    flex: 1,
+    
+  },
+  contentContainer: {
+    paddingHorizontal: 16,
+  paddingBottom: 8,    },
+  card: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 16,
+  },
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 20,
+        fontFamily: Fonts.semiBold,
+
+  },
+  profileTextContainer: {
+    marginLeft: 12,
+  },
+  profileName: {
+    fontSize: 16,
+    fontWeight: '600',
+        fontFamily: Fonts.semiBold,
+
+  },
+  profileEmail: {
+    fontSize: 13,
+    marginTop: 2,
+        fontFamily: Fonts.semiBold,
+
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: 6,
+    marginTop: 4,
+        fontFamily: Fonts.semiBold,
+
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    justifyContent: 'space-between',
+  },
+  rowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rowText: {
+    fontSize: 15,
+        fontFamily: Fonts.semiBold,
+
+  },
+  rowArrow: {
+    fontSize: 16,
+  },
+  logoutCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutText: {
+    fontSize: 15,
+    fontWeight: '600',
+        fontFamily: Fonts.semiBold,
+
+  },
+  versionContainer: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  versionText: {
+    fontSize: 11,
+        fontFamily: Fonts.semiBold,
+
+  },
+});
