@@ -15,6 +15,7 @@ import Colors from '../constants/Colors';
 import Fonts from '../constants/Fonts';
 import LottieView from 'lottie-react-native';
 import { useAppTheme } from '../theme/ThemeContext';
+import { useTranslation } from 'react-i18next'; // 🔹
 
 type RootStackParamList = {
   Onboarding: undefined;
@@ -34,6 +35,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
   const slide = useRef(new Animated.Value(16)).current;
 
   const { theme, colors } = useAppTheme();
+  const { t } = useTranslation(); // 🔹
 
   const name = route?.params?.name || 'User';
   const next = route?.params?.next || 'MainTabs';
@@ -100,7 +102,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
           style={styles.lottie}
         />
         <Text style={[styles.title, { color: colors.text }]}>
-          Welcome, {name}!
+          {t('welcome.title', { name })}
         </Text>
         <Text
           style={[
@@ -108,7 +110,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
             { color: theme === 'dark' ? Colors.grayLight : colors.text + '99' },
           ]}
         >
-          Preparing your workspace…
+          {t('welcome.subtitle')}
         </Text>
       </Animated.View>
     </View>
@@ -118,7 +120,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.darkblue, 
+    backgroundColor: Colors.darkblue,
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: RFValue(24, 844),

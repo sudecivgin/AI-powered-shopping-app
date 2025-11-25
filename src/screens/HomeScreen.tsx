@@ -12,6 +12,7 @@ import Fonts from '../constants/Fonts';
 import { addToHistory, getHistory, type SearchHistoryItem } from '../storage/searchHistory';
 import { useAppTheme } from '../theme/ThemeContext';
 import Colors from '../constants/Colors';
+import { useTranslation } from 'react-i18next'; // 🔹
 
 function isValidUrl(url: string) {
   try {
@@ -28,7 +29,9 @@ function formatPrice(n?: number, currency?: string) {
 }
 
 export default function HomeScreen() {
-  const { colors } = useAppTheme(); // 🔥 TEMA
+  const { colors } = useAppTheme();
+  const { t } = useTranslation(); // 🔹
+
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -51,8 +54,8 @@ export default function HomeScreen() {
   const onAnalyze = async () => {
     setError('');
     const u = url.trim();
-    if (!u) { setError('Please enter a product link.'); return; }
-    if (!isValidUrl(u)) { setError('Please enter a valid URL'); return; }
+    if (!u) { setError(t('home.errors.emptyUrl')); return; }
+    if (!isValidUrl(u)) { setError(t('home.errors.invalidUrl')); return; }
 
     setLoading(true);
     Keyboard.dismiss();
@@ -62,7 +65,7 @@ export default function HomeScreen() {
       setProducts(data);
 
       if (!Array.isArray(data) || data.length === 0) {
-        setError('No results returned.');
+        setError(t('home.errors.noResults'));
         return;
       }
 
@@ -70,7 +73,7 @@ export default function HomeScreen() {
       const list = await getHistory();
       setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
     } catch {
-      setError('Request failed. Check Base URL/port/CORS.');
+      setError(t('home.errors.requestFailed'));
     } finally {
       setLoading(false);
       setShowSuggestions(false);
@@ -91,9 +94,9 @@ export default function HomeScreen() {
         <View style={s.row}>
           <TextInput
             value={url}
-            onChangeText={t => { setUrl(t); setShowSuggestions(t.length > 0); }}
-            placeholder="Paste the product link here..."
-            placeholderTextColor={colors.text + '88'} 
+            onChangeText={tVal => { setUrl(tVal); setShowSuggestions(tVal.length > 0); }}
+            placeholder={t('home.inputPlaceholder')}
+            placeholderTextColor={colors.text + '88'}
             style={[
               s.input,
               {
@@ -131,7 +134,7 @@ export default function HomeScreen() {
         {loading && (
           <View style={{ alignItems: 'center', marginTop: 16 }}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[s.analyzing, { color: colors.text }]}>Analyzing…</Text>
+            <Text style={[s.analyzing, { color: colors.text }]}>{t('home.analyzing')}</Text>
           </View>
         )}
 
@@ -141,7 +144,7 @@ export default function HomeScreen() {
 
         {!loading && !error && !!sorted.length && (
           <Text style={[s.summary, { color: colors.text }]}>
-            {sorted.length} results · Lowest price:{' '}
+            {t('home.summary', { count: sorted.length })}{' '}
             {formatPrice(cheapest?.price, cheapest?.currency)}
           </Text>
         )}
@@ -154,7 +157,7 @@ export default function HomeScreen() {
             contentContainerStyle={{ paddingBottom: 28 }}
             ListEmptyComponent={
               <Text style={[s.empty, { color: colors.text }]}>
-                Results will appear here.
+                {t('home.emptyText')}
               </Text>
             }
             showsVerticalScrollIndicator={false}
@@ -170,7 +173,6 @@ const s = StyleSheet.create({
   safe: { flex: 1 },
   container: { flex: 1, paddingHorizontal: 16, paddingTop: 60 },
   row: { flexDirection: 'row', gap: 8, marginBottom: 12, marginTop: 20 },
-
   input: {
     flex: 1,
     height: 50,
@@ -180,38 +182,32 @@ const s = StyleSheet.create({
     fontFamily: Fonts.bold,
     fontSize: RFValue(15),
   },
-
   suggestBox: {
     borderWidth: 1,
     borderRadius: 12,
     padding: 8,
     marginBottom: 8,
   },
-
   suggestText: {
     fontFamily: Fonts.bold,
     fontSize: RFValue(13),
     paddingVertical: 6,
   },
-
   err: {
     marginTop: 8,
     fontFamily: Fonts.semiBold,
     textAlign: 'center',
   },
-
   analyzing: {
     marginTop: 8,
     fontFamily: Fonts.bold,
   },
-
   summary: {
     marginBottom: 8,
     marginTop: 8,
     fontFamily: Fonts.bold,
     textAlign: 'center',
   },
-
   empty: {
     fontFamily: Fonts.semiBold,
     textAlign: 'center',

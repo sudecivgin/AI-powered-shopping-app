@@ -12,28 +12,37 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppTheme } from '../theme/ThemeContext';
 import Fonts from '../constants/Fonts';
 
+import { useTranslation } from 'react-i18next'; 
+import { useLanguage } from '../context/LanguageContext'; 
+
 export default function SettingsScreen() {
   const { theme, colors, toggleTheme } = useAppTheme();
   const isDark = theme === 'dark';
   const insets = useSafeAreaInsets();
+
+  const { t } = useTranslation();
+  const { language, setLanguage } = useLanguage();
+
   const cardBackground = (colors as any).card ?? (isDark ? '#111827' : '#F3F4F6');
   const borderColor = (colors as any).border ?? (isDark ? '#1F2937' : '#E5E7EB');
   const mutedTextColor = (colors as any).muted ?? (isDark ? '#9CA3AF' : '#6B7280');
   const dangerColor = (colors as any).danger ?? '#EF4444';
 
   return (
-   <SafeAreaView
-  style={[
-    styles.safeArea,
-    {
-      backgroundColor: colors.background,
-      paddingTop: Platform.OS === 'ios' ? insets.top : 0,
-       paddingBottom: 0, 
-    },
-  ]}
->
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        {
+          backgroundColor: colors.background,
+          paddingTop: Platform.OS === 'ios' ? insets.top : 0,
+          paddingBottom: 0,
+        },
+      ]}
+    >
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>
+          {t('settings.title')}
+        </Text>
       </View>
 
       <ScrollView
@@ -65,14 +74,17 @@ export default function SettingsScreen() {
           </View>
 
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Manage Account</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.manageAccount')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
         </View>
 
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
-          Appearance
+          {t('settings.appearance')}
         </Text>
+
         <View
           style={[
             styles.card,
@@ -83,16 +95,18 @@ export default function SettingsScreen() {
           ]}
         >
           <View style={styles.row}>
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowText, { color: colors.text }]}>Dark Mode</Text>
-            </View>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.darkMode')}
+            </Text>
             <Switch value={isDark} onValueChange={toggleTheme} />
           </View>
         </View>
 
+        {/* App Preferences */}
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
-          App Preferences
+          {t('settings.appPreferences')}
         </Text>
+
         <View
           style={[
             styles.card,
@@ -103,24 +117,36 @@ export default function SettingsScreen() {
           ]}
         >
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Notifications</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.notifications')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Language</Text>
-            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => setLanguage(language === 'en' ? 'tr' : 'en')}
+          >
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.language')}
+            </Text>
+            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>
+              {language === 'en' ? 'English' : 'Türkçe'}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Data Usage</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.dataUsage')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
         </View>
 
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
-          Security & Privacy
+          {t('settings.securityPrivacy')}
         </Text>
+
         <View
           style={[
             styles.card,
@@ -131,19 +157,25 @@ export default function SettingsScreen() {
           ]}
         >
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Change Password</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.changePassword')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Privacy Policy</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.privacyPolicy')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
         </View>
 
+        {/* Support */}
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
-          Support
+          {t('settings.support')}
         </Text>
+
         <View
           style={[
             styles.card,
@@ -154,21 +186,26 @@ export default function SettingsScreen() {
           ]}
         >
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Help Center</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.helpCenter')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>Contact Support</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.contactSupport')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>About</Text>
+            <Text style={[styles.rowText, { color: colors.text }]}>
+              {t('settings.about')}
+            </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
         </View>
-
         <TouchableOpacity
           style={[
             styles.card,
@@ -179,40 +216,33 @@ export default function SettingsScreen() {
             },
           ]}
         >
-          <Text style={[styles.logoutText, { color: dangerColor }]}>Log Out</Text>
+          <Text style={[styles.logoutText, { color: dangerColor }]}>
+            {t('settings.logout')}
+          </Text>
         </TouchableOpacity>
-
-       
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
+  safeArea: { flex: 1 },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 14,
+    fontFamily: Fonts.semiBold,
   },
-header: {
-  paddingHorizontal: 20,
-  paddingTop: 8,
-  paddingBottom: 14,
-      fontFamily: Fonts.semiBold,
-
-},
-
   headerTitle: {
     fontSize: 22,
     fontFamily: Fonts.semiBold,
     textAlign: 'center',
   },
-
-  container: {
-    flex: 1,
-    
-  },
+  container: { flex: 1 },
   contentContainer: {
     paddingHorizontal: 16,
-  paddingBottom: 8,    },
+    paddingBottom: 8,
+  },
   card: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
@@ -236,31 +266,25 @@ header: {
     color: '#FFFFFF',
     fontWeight: '600',
     fontSize: 20,
-        fontFamily: Fonts.semiBold,
-
+    fontFamily: Fonts.semiBold,
   },
-  profileTextContainer: {
-    marginLeft: 12,
-  },
+  profileTextContainer: { marginLeft: 12 },
   profileName: {
     fontSize: 16,
     fontWeight: '600',
-        fontFamily: Fonts.semiBold,
-
+    fontFamily: Fonts.semiBold,
   },
   profileEmail: {
     fontSize: 13,
     marginTop: 2,
-        fontFamily: Fonts.semiBold,
-
+    fontFamily: Fonts.semiBold,
   },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '500',
     marginBottom: 6,
     marginTop: 4,
-        fontFamily: Fonts.semiBold,
-
+    fontFamily: Fonts.semiBold,
   },
   row: {
     flexDirection: 'row',
@@ -268,18 +292,11 @@ header: {
     paddingVertical: 10,
     justifyContent: 'space-between',
   },
-  rowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   rowText: {
     fontSize: 15,
-        fontFamily: Fonts.semiBold,
-
+    fontFamily: Fonts.semiBold,
   },
-  rowArrow: {
-    fontSize: 16,
-  },
+  rowArrow: { fontSize: 16 },
   logoutCard: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -287,16 +304,6 @@ header: {
   logoutText: {
     fontSize: 15,
     fontWeight: '600',
-        fontFamily: Fonts.semiBold,
-
-  },
-  versionContainer: {
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  versionText: {
-    fontSize: 11,
-        fontFamily: Fonts.semiBold,
-
+    fontFamily: Fonts.semiBold,
   },
 });

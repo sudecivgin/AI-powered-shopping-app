@@ -16,7 +16,7 @@ import LottieView from 'lottie-react-native';
 
 import Fonts from '../../constants/Fonts';
 import { useAppTheme } from '../../theme/ThemeContext';
-
+import { useTranslation } from 'react-i18next';
 const { width: SW } = Dimensions.get('window');
 const R = { padX: 0.064, btn: 0.195, kicker: 0.038, rowFromBtn: 0.26 } as const;
 const P = Math.round(SW * R.padX);
@@ -162,13 +162,14 @@ const Onboarding: React.FC = () => {
   const navigation = useNavigation<any>();
   const [currentStep, setCurrentStep] = useState(0);
   const { colors } = useAppTheme();
+  const { t } = useTranslation(); // 🔹
 
   const steps = useMemo<OnboardingStep[]>(
     () => [
       {
-        title: 'SMART SHOPPING STARTS HERE!',
-        desc: 'Compare prices from different shopping\nsites on a single screen',
-        image: '#0f1820', 
+        title: t('onboarding.slide1Title'),
+        desc: t('onboarding.slide1Desc'),
+        image: '#0f1820',
         lottie: {
           uri: 'https://lottie.host/31fb0e0d-bfd0-4237-9010-b44c840d1c0f/sJWlJlFqr4.lottie',
           autoPlay: true,
@@ -177,8 +178,8 @@ const Onboarding: React.FC = () => {
         },
       },
       {
-        title: 'GO BEYOND THE COMMENTS!',
-        desc: 'We read thousands of user reviews for you!',
+        title: t('onboarding.slide2Title'),
+        desc: t('onboarding.slide2Desc'),
         image: '#0f1820',
         lottie: {
           uri: 'https://lottie.host/e604bd11-c8cd-48ae-bfcf-88f2887cbbc8/syQ0Fx8SEb.lottie',
@@ -188,7 +189,7 @@ const Onboarding: React.FC = () => {
         },
       },
     ],
-    [],
+    [t],
   );
 
   const handleNext = useCallback(
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
     width: 70,
     height: 60,
     borderRadius: 28,
-    backgroundColor:'#14a5a3ff',
+    backgroundColor: '#14a5a3ff',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',

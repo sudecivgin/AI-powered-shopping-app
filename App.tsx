@@ -1,4 +1,3 @@
-// App.tsx
 import React, { useEffect } from 'react';
 import { StatusBar, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,20 +6,23 @@ import {
   DarkTheme as NavigationDarkTheme,
   DefaultTheme as NavigationLightTheme,
 } from '@react-navigation/native';
+
 import AppNavigator from './src/navigation/AppNavigation';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-
+import './src/i18n'; // 🔹 i18n init
 import messaging from '@react-native-firebase/messaging';
 import notifee, { AndroidImportance } from '@notifee/react-native';
 import axios from 'axios';
 
 import { ThemeProvider, useAppTheme } from './src/theme/ThemeContext';
+import { LanguageProvider } from './src/context/LanguageContext'; // 🔹 EKLENDİ
 
 function Root() {
-  const { theme, colors } = useAppTheme(); // colors eklendi
+  const { theme, colors } = useAppTheme();
   const isDark = theme === 'dark';
 
   useEffect(() => {
+    // Google Sign-In config
     GoogleSignin.configure({
       webClientId:
         'REPLACE_WITH_YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',
@@ -30,6 +32,7 @@ function Root() {
         : {}),
     });
 
+    // FCM + Notifee setup
     (async () => {
       if (Platform.OS === 'android') {
         await notifee.createChannel({
@@ -65,7 +68,7 @@ function Root() {
     })();
   }, []);
 
-  // 🔹 Navigation temasını kendi ThemeContext renklerinle birleştiriyoruz
+  // 🔹 Navigation temasını ThemeContext renkleriyle birleştiriyoruz
   const navigationTheme = isDark
     ? {
         ...NavigationDarkTheme,
@@ -109,7 +112,9 @@ function Root() {
 export default function App() {
   return (
     <ThemeProvider>
-      <Root />
+      <LanguageProvider>
+        <Root />
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

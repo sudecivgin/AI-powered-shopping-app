@@ -18,6 +18,7 @@ import type { BackendProduct } from '../types/product';
 import { getFavorites, type FavItem } from '../storage/favorites';
 import { compareProducts, type CompareResponse } from '../services/llm';
 import { useAppTheme } from '../theme/ThemeContext';
+import { useTranslation } from 'react-i18next'; // 🔹
 
 export default function FavoritesScreen() {
   const [favorites, setFavorites] = useState<FavItem[]>([]);
@@ -26,7 +27,8 @@ export default function FavoritesScreen() {
   const [result, setResult] = useState<CompareResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const { colors } = useAppTheme(); 
+  const { colors } = useAppTheme();
+  const { t } = useTranslation(); // 🔹
 
   const load = useCallback(async () => {
     const list = await getFavorites();
@@ -74,8 +76,8 @@ export default function FavoritesScreen() {
       setShowCompare(true);
     } catch (e: any) {
       Alert.alert(
-        'Hata',
-        e?.message ?? 'Karşılaştırma sırasında bir sorun oluştu.',
+        t('common.error'),
+        e?.message ?? t('favorites.compareError'),
       );
     } finally {
       setSubmitting(false);
@@ -105,8 +107,8 @@ export default function FavoritesScreen() {
             <View style={s.titleRow}>
               <Text style={[s.title, { color: colors.text }]}>
                 {selectionMode
-                  ? `Selected: ${selected.size}`
-                  : 'Favorites'}
+                  ? t('favorites.selectedCount', { count: selected.size })
+                  : t('favorites.title')}
               </Text>
               {selectionMode && (
                 <TouchableOpacity
@@ -122,14 +124,14 @@ export default function FavoritesScreen() {
                       { color: colors.primary },
                     ]}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </Text>
                 </TouchableOpacity>
               )}
             </View>
             {empty && (
               <Text style={[s.muted, { color: colors.text }]}>
-                Favorite product not found.
+                {t('favorites.emptyText')}
               </Text>
             )}
           </View>
@@ -147,7 +149,7 @@ export default function FavoritesScreen() {
           ]}
         >
           <Text style={[s.fabText, { color: colors.background }]}>
-            {submitting ? 'Comparing…' : 'Compare'}
+            {submitting ? t('favorites.comparing') : t('favorites.compare')}
           </Text>
           <Text
             style={[
@@ -334,8 +336,6 @@ function FeatureList({ f }: { f?: Record<string, string> | string[] }) {
   );
 }
 
-
-
 function CompareModal({
   visible,
   items,
@@ -350,7 +350,8 @@ function CompareModal({
   onClose: () => void;
 }) {
   const norm = normalizeLLMResult(result);
-  const { colors } = useAppTheme(); 
+  const { colors } = useAppTheme();
+  const { t } = useTranslation(); // 🔹
 
   return (
     <Modal
@@ -369,12 +370,12 @@ function CompareModal({
           <View style={cs.sheetHeader}>
             <Text style={[cs.sheetTitle, { color: colors.text }]}>
               {loading
-                ? 'Comparing…'
-                : `To compare (${items.length})`}
+                ? t('favorites.comparing')
+                : t('favorites.modalTitle', { count: items.length })}
             </Text>
             <TouchableOpacity onPress={onClose}>
               <Text style={[cs.close, { color: colors.primary }]}>
-                Close
+                {t('common.close')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -457,7 +458,7 @@ function CompareModal({
                           { color: colors.text },
                         ]}
                       >
-                        AI Highlights
+                        {t('favorites.aiHighlights')}
                       </Text>
                       {norm.products.map(
                         (p: any, i: number) => (
@@ -537,15 +538,13 @@ function CompareModal({
                   )}
 
                 {(() => {
-                  const localText =
-                    buildLocalComparisonText(items);
-                  const llmText =
-                    pickComparisonText(result);
+                  const localText = buildLocalComparisonText(items);
+                  const llmText = pickComparisonText(result);
                   const compText = localText || llmText;
 
                   if (!compText) return null;
 
-     
+                  // Şimdilik texti göstermiyoruz, istersen buraya da bir Text ekleriz
                   return null;
                 })()}
               </View>
@@ -556,7 +555,6 @@ function CompareModal({
     </Modal>
   );
 }
-
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0d0f14' },
@@ -695,13 +693,6 @@ const cs = StyleSheet.create({
     fontSize: 14,
     marginBottom: 6,
   },
-  aiBlock: {
-    padding: 12,
-    backgroundColor: '#11161f',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#232a35',
-  },
   aiCard: {
     padding: 12,
     backgroundColor: '#151a23',
@@ -723,6 +714,8 @@ const cs = StyleSheet.create({
     marginBottom: 2,
   },
   featureItem: { color: '#9aa0a6', marginBottom: 2 },
+  // diğer stiller aynı
+
   rawBlock: {
     padding: 12,
     borderRadius: 12,

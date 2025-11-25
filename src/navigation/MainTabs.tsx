@@ -2,11 +2,13 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import Fonts from '../constants/Fonts';
+import { useTranslation } from 'react-i18next';
 
 import HomeScreen from '../screens/HomeScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-import { useAppTheme } from '../theme/ThemeContext'; 
+import { useAppTheme } from '../theme/ThemeContext';
+
 type MainTabParamList = {
   Home: undefined;
   Favorites: undefined;
@@ -17,28 +19,26 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabs() {
   const { theme, colors } = useAppTheme();
+  const { t } = useTranslation();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor:
           theme === 'dark' ? colors.text + '66' : colors.text + '80',
-
         tabBarLabelStyle: {
           fontFamily: Fonts.medium,
           fontSize: 12,
           marginBottom: 2,
         },
-
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopWidth: 0,
           elevation: 10,
           height: 60,
         },
-
         tabBarIcon: ({ color, size, focused }) => {
           let iconName = '';
 
@@ -51,7 +51,11 @@ export default function MainTabs() {
           }
 
           return (
-            <MaterialCommunityIcons name={iconName} size={size} color={color} />
+            <MaterialCommunityIcons
+              name={iconName}
+              size={size}
+              color={color}
+            />
           );
         },
       })}
@@ -59,19 +63,19 @@ export default function MainTabs() {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ title: 'Home' }}
+        options={{ title: t('bottom.home') }}
       />
 
       <Tab.Screen
         name="Favorites"
         component={FavoritesScreen}
-        options={{ title: 'Favorites' }}
+        options={{ title: t('bottom.favorites') }}
       />
 
       <Tab.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{ title: 'Settings' }}
+        options={{ title: t('bottom.settings') }}
       />
     </Tab.Navigator>
   );

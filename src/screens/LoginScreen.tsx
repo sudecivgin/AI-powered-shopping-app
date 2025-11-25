@@ -1,9 +1,10 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect ,useCallback} from "react";
 import {
   View, Text, StyleSheet, TextInput, Pressable,
   KeyboardAvoidingView, Platform, ScrollView, StatusBar,
   ImageBackground, Image, Alert, ActivityIndicator,
 } from "react-native";
+
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from '../navigation/AppNavigation';
@@ -12,6 +13,7 @@ import { fbLogin, fbRegister, fbForgotPassword } from "../services/firebaseAuth"
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import auth from "@react-native-firebase/auth";
 import { useAppTheme } from '../theme/ThemeContext';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   initialTab?: "login" | "signup";
@@ -23,36 +25,12 @@ type Props = {
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Login">;
 
-// Bunlar artık sabit değil, tema ile override edeceğiz ama durabilirler
 const CARD_BG = "rgba(16,24,32,0.85)";
 const GoogleIcon = require("../assets/icons/google.png");
 const FIELD_BG = "#1d2a3a";
 const PRIMARY = "#14a5a3ff";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const emailFormatErr = (v: string) =>
-  v.trim().length === 0 ? "Email is required." :
-  (!EMAIL_RE.test(v.trim()) ? "Enter a valid email." : "");
-const passwordErr = (v: string) => {
-  if (v.length === 0) return "Password is required.";
-  if (v.length < 6) return "Minimum 6 characters.";
-
-  const hasNumber = /\d/.test(v);
-  const hasSymbol = /[!@#$%^&*(),.?":{}|<>]/.test(v);
-
-  if (!hasNumber && !hasSymbol)
-    return "Password must include at least one number and one symbol.";
-  if (!hasNumber)
-    return "Password must include at least one number.";
-  if (!hasSymbol)
-    return "Password must include at least one symbol.";
-
-  return "";
-};
-
-const confirmErr = (p: string, c: string) =>
-  c.length === 0 ? "Please re-enter password." :
-  (p !== c ? "Passwords do not match." : "");
 
 const LoginScreen: React.FC<Props> = ({
   initialTab = "login",
@@ -62,7 +40,8 @@ const LoginScreen: React.FC<Props> = ({
   onRegister,
 }) => {
   const navigation = useNavigation<Nav>();
-  const { theme, colors } = useAppTheme(); // 🔹 HOOK BURADA OLMALI
+  const { theme, colors } = useAppTheme();
+  const { t } = useTranslation(); 
 
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
   const [email, setEmail] = useState("");
@@ -82,6 +61,33 @@ const LoginScreen: React.FC<Props> = ({
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [confirmTouched, setConfirmTouched] = useState(false);
 
+    const emailFormatErr = useCallback((v: string) => {
+    return v.trim().length === 0 ? t('emailRequired') :
+      (!EMAIL_RE.test(v.trim()) ? t('emailInvalid') : "");
+  }, [t]);
+
+  const passwordErr = useCallback((v: string) => {
+    if (v.length === 0) return t('passwordRequired');
+    if (v.length < 6) return t('passwordMinLength');
+
+    const hasNumber = /\d/.test(v);
+    const hasSymbol = /[!@#$%^&*(),.?":{}|<>]/.test(v);
+
+    if (!hasNumber && !hasSymbol)
+      return t('passwordNumberSymbol');
+    if (!hasNumber)
+      return t('passwordNumber');
+    if (!hasSymbol)
+      return t('passwordSymbol');
+
+    return "";
+  }, [t]);
+
+  const confirmErr = useCallback((p: string, c: string) => {
+    return c.length === 0 ? t('confirmPasswordRequired') :
+      (p !== c ? t('passwordsNotMatch') : "");
+  }, [t]);
+
   useEffect(() => {
     const err = emailFormatErr(email);
     setEmailError(err);
@@ -89,7 +95,7 @@ const LoginScreen: React.FC<Props> = ({
     if (tab === "signup" && emailTouched && !err && email.trim()) {
       setEmailBusy(true);
       setEmailTaken(null);
-      const t = setTimeout(async () => {
+      const timeout = setTimeout(async () => {
         try {
           const methods = await auth().fetchSignInMethodsForEmail(email.trim());
           setEmailTaken(methods.length > 0);
@@ -99,16 +105,16 @@ const LoginScreen: React.FC<Props> = ({
           setEmailBusy(false);
         }
       }, 350);
-      return () => clearTimeout(t);
+      return () => clearTimeout(timeout);
     } else {
       setEmailBusy(false);
       setEmailTaken(null);
     }
-  }, [email, tab, emailTouched]);
+  }, [email, tab, emailTouched, emailFormatErr]);
 
   useEffect(() => {
     setPasswordError(passwordErr(password));
-  }, [password]);
+  }, [password, passwordErr]); 
 
   useEffect(() => {
     if (tab === "signup") {
@@ -116,11 +122,11 @@ const LoginScreen: React.FC<Props> = ({
     } else {
       setConfirmError("");
     }
-  }, [confirm, password, tab]);
+  }, [confirm, password, tab, confirmErr]); 
 
   const canLogin = useMemo(() => {
     return !emailFormatErr(email) && !passwordErr(password);
-  }, [email, password]);
+  }, [email, password, emailFormatErr, passwordErr]); 
 
   const canSignup = useMemo(() => {
     const okFormat = !emailError;
@@ -130,31 +136,31 @@ const LoginScreen: React.FC<Props> = ({
     return okFormat && okNotTaken && okPass && okConfirm && !emailBusy;
   }, [emailError, emailTaken, passwordError, confirmError, confirm, emailBusy]);
 
-  const mapFirebaseError = (e: any) => {
+  const mapFirebaseError = useCallback((e: any) => {
     const code = e?.code ?? "";
     if (code.includes("invalid-credential") || code.includes("wrong-password"))
-      return "Email or password is incorrect.";
+      return t('errorInvalidCredentials');
     if (code.includes("user-not-found"))
-      return "No user found with this email.";
+      return t('errorUserNotFound');
     if (code.includes("network-request-failed"))
-      return "Network error. Please check your internet connection.";
+      return t('errorNetwork');
     if (code.includes("too-many-requests"))
-      return "Too many attempts. Please try again later.";
+      return t('errorTooManyRequests');
     if (code.includes("email-already-in-use"))
-      return "This email is already registered.";
-    return e?.message ?? "An unknown error occurred.";
-  };
+      return t('errorEmailInUse');
+    return e?.message ?? t('errorUnknown');
+  }, [t]);
 
-  const goToWelcome = (displayName?: string) => {
+   const goToWelcome = useCallback((displayName?: string) => {
     const name =
       displayName?.trim() ||
-      (email.trim().includes("@") ? email.trim().split("@")[0] : "User");
+      (email.trim().includes("@") ? email.trim().split("@")[0] : t('defaultUser'));
 
     navigation.reset({
       index: 0,
       routes: [{ name: "Welcome", params: { name, next: "MainTabs" } } as any],
     });
-  };
+  }, [email, navigation, t]);
 
   const handleLogin = async () => {
     if (loading || !canLogin) return;
@@ -164,7 +170,7 @@ const LoginScreen: React.FC<Props> = ({
       await fbLogin({ email: email.trim(), password });
       goToWelcome();
     } catch (e: any) {
-      Alert.alert("Login Error", mapFirebaseError(e));
+      Alert.alert(t('loginError'), mapFirebaseError(e));
       console.log("fbLogin error", e);
     } finally {
       setLoading(false);
@@ -178,12 +184,12 @@ const LoginScreen: React.FC<Props> = ({
       onRegister?.({ email: email.trim(), password });
 
       if (!EMAIL_RE.test(email.trim())) {
-        Alert.alert("Sign Up Error", "Enter a valid email.");
+        Alert.alert(t('signUpError'), t('emailInvalid'));
         return;
       }
       const methods = await auth().fetchSignInMethodsForEmail(email.trim());
       if (methods.length > 0) {
-        Alert.alert("Sign Up Error", "This email is already registered.");
+        Alert.alert(t('signUpError'), t('emailAlreadyRegistered'));
         setEmailTaken(true);
         return;
       }
@@ -191,7 +197,7 @@ const LoginScreen: React.FC<Props> = ({
       await fbRegister({ email: email.trim(), password });
       goToWelcome();
     } catch (e: any) {
-      Alert.alert("Sign Up Error", mapFirebaseError(e));
+      Alert.alert(t('signUpError'), mapFirebaseError(e));
       console.log("fbRegister error", e);
     } finally {
       setLoading(false);
@@ -201,14 +207,14 @@ const LoginScreen: React.FC<Props> = ({
   const handleForgotPassword = async () => {
     try {
       if (!EMAIL_RE.test(email.trim())) {
-        Alert.alert("Warning", "Please enter a valid email to reset your password.");
+        Alert.alert(t('warning'), t('enterValidEmailReset'));
         return;
       }
       await fbForgotPassword(email.trim());
       onForgotPassword?.();
-      Alert.alert("Sent", "A password reset link has been sent to your email.");
+      Alert.alert(t('sent'), t('passwordResetSent'));
     } catch (e: any) {
-      Alert.alert("Error", mapFirebaseError(e));
+      Alert.alert(t('error'), mapFirebaseError(e));
     }
   };
 
@@ -222,7 +228,7 @@ const LoginScreen: React.FC<Props> = ({
       await GoogleSignin.signIn();
 
       const { idToken } = await GoogleSignin.getTokens();
-      if (!idToken) throw new Error("Failed to get Google idToken.");
+      if (!idToken) throw new Error(t('errorGoogleToken'));
 
       const credential = auth.GoogleAuthProvider.credential(idToken);
       const userCred = await auth().signInWithCredential(credential);
@@ -234,11 +240,11 @@ const LoginScreen: React.FC<Props> = ({
       if (err?.code === statusCodes.SIGN_IN_CANCELLED) {
         // user cancelled
       } else if (err?.code === statusCodes.IN_PROGRESS) {
-        Alert.alert("Info", "A sign-in operation is already in progress.");
+        Alert.alert(t('info'), t('signInProgress'));
       } else if (err?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        Alert.alert("Error", "Google Play Services is not available or needs update.");
+        Alert.alert(t('error'), t('playServicesNotAvailable'));
       } else {
-        Alert.alert("Error", err?.message ?? "Google sign-in failed.");
+        Alert.alert(t('error'), err?.message ?? t('googleSignInFailed'));
         console.log("Google sign-in error:", err);
       }
     } finally {
@@ -297,7 +303,7 @@ const LoginScreen: React.FC<Props> = ({
                     tab === "login" && { color: colors.primary },
                   ]}
                 >
-                  Login
+                  {t('login')}
                 </Text>
               </Pressable>
 
@@ -315,29 +321,28 @@ const LoginScreen: React.FC<Props> = ({
                     tab === "signup" && { color: colors.primary },
                   ]}
                 >
-                  Sign Up
+                  {t('signUp')}
                 </Text>
               </Pressable>
             </View>
 
             <Text style={[styles.title, { color: colors.text }]}>
-              {tab === "login" ? "Login" : "Sign Up"}
+              {tab === "login" ? t('login') : t('signUp')}
             </Text>
             <Text style={[styles.subtitle, { color: colors.text }]}>
               {tab === "login"
-                ? "Start comparing prices!"
-                : "Join and start comparing prices!"}
+                ? t('startComparingPrices')
+                : t('joinAndStartComparing')}
             </Text>
 
-            {/* EMAIL */}
             <View style={styles.inputWrapper}>
               <TextInput
                 value={email}
-                onChangeText={(t) => {
+                onChangeText={(text) => {
                   if (!emailTouched) setEmailTouched(true);
-                  setEmail(t);
+                  setEmail(text);
                 }}
-                placeholder="Email"
+                placeholder={t('email')}
                 placeholderTextColor={colors.text + '66'}
                 autoCapitalize="none"
                 keyboardType="email-address"
@@ -357,26 +362,25 @@ const LoginScreen: React.FC<Props> = ({
               )}
               {tab === "signup" && emailTouched && (
                 <>
-                  {emailBusy && <Text style={styles.infoText}>Checking email…</Text>}
+                  {emailBusy && <Text style={styles.infoText}>{t('checkingEmail')}</Text>}
                   {emailTaken === true && !emailError && (
-                    <Text style={styles.errText}>This email is already registered.</Text>
+                    <Text style={styles.errText}>{t('emailAlreadyRegistered')}</Text>
                   )}
                   {emailTaken === false && !emailError && (
-                    <Text style={styles.okText}>This email is available.</Text>
+                    <Text style={styles.okText}>{t('emailAvailable')}</Text>
                   )}
                 </>
               )}
             </View>
 
-            {/* PASSWORD */}
             <View style={styles.inputWrapper}>
               <TextInput
                 value={password}
-                onChangeText={(t) => {
+                onChangeText={(text) => {
                   if (!passwordTouched) setPasswordTouched(true);
-                  setPassword(t);
+                  setPassword(text);
                 }}
-                placeholder="Password"
+                placeholder={t('password')}
                 placeholderTextColor={colors.text + '66'}
                 secureTextEntry
                 style={[
@@ -396,16 +400,15 @@ const LoginScreen: React.FC<Props> = ({
               )}
             </View>
 
-            {/* CONFIRM PASSWORD */}
             {tab === "signup" && (
               <View style={styles.inputWrapper}>
                 <TextInput
                   value={confirm}
-                  onChangeText={(t) => {
+                  onChangeText={(text) => {
                     if (!confirmTouched) setConfirmTouched(true);
-                    setConfirm(t);
+                    setConfirm(text);
                   }}
-                  placeholder="Confirm password"
+                  placeholder={t('confirmPassword')}
                   placeholderTextColor={colors.text + '66'}
                   secureTextEntry
                   style={[
@@ -429,12 +432,11 @@ const LoginScreen: React.FC<Props> = ({
             {tab === "login" && (
               <Pressable hitSlop={8} onPress={handleForgotPassword} style={styles.forgotRow}>
                 <Text style={[styles.link, { color: colors.primary }]}>
-                  {loading ? "..." : "Forgot password"}
+                  {loading ? "..." : t('forgotPassword')}
                 </Text>
               </Pressable>
             )}
 
-            {/* PRIMARY BUTTON */}
             {tab === "login" ? (
               <Pressable
                 onPress={handleLogin}
@@ -447,7 +449,7 @@ const LoginScreen: React.FC<Props> = ({
                 ]}
               >
                 <Text style={styles.primaryBtnText}>
-                  {loading ? "..." : "Login"}
+                  {loading ? "..." : t('login')}
                 </Text>
               </Pressable>
             ) : (
@@ -462,14 +464,13 @@ const LoginScreen: React.FC<Props> = ({
                 ]}
               >
                 <Text style={styles.primaryBtnText}>
-                  {loading ? "..." : "Sign Up"}
+                  {loading ? "..." : t('signUp')}
                 </Text>
               </Pressable>
             )}
 
             <View style={[styles.separator, { backgroundColor: colors.card }]} />
 
-            {/* GOOGLE BUTTON */}
             <Pressable
               onPress={handleGoogle}
               style={[
@@ -480,7 +481,7 @@ const LoginScreen: React.FC<Props> = ({
             >
               <Image source={GoogleIcon} style={styles.googleIcon} />
               <Text style={[styles.googleText, { color: colors.text }]}>
-                {tab === "login" ? "Log in with Google" : "Sign up with Google"}
+                {tab === "login" ? t('loginWithGoogle') : t('signUpWithGoogle')}
               </Text>
               {loadingGoogle && <ActivityIndicator style={{ marginLeft: 8 }} color={colors.primary} />}
             </Pressable>
@@ -498,11 +499,11 @@ export default LoginScreen;
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0a1118', // override ediliyor
+    backgroundColor: '#0a1118',
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(7, 12, 16, 0.45)', // override ediliyor
+    backgroundColor: 'rgba(7, 12, 16, 0.45)',
   },
   flex: {
     flex: 1,
@@ -534,24 +535,30 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.06)',
     marginBottom: 14,
   },
+
   tabbtn: {
     flex: 1,
     paddingVertical: 10,
     alignItems: 'center',
     borderRadius: 10,
   },
+
+
   tabBtnActive: {
     backgroundColor: '#121c26',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
+
   tabText: {
     color: '#9fb2c8',
     fontFamily: Fonts.bold,
   },
+
   tabTextActive: {
     color: PRIMARY,
   },
+
   title: {
     color: '#e6eef7',
     fontSize: 28,
@@ -564,9 +571,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: Fonts.bold,
   },
+
   inputWrapper: {
     marginTop: 18,
   },
+
+
   input: {
     backgroundColor: FIELD_BG,
     color: '#e6eef7',
@@ -577,21 +587,25 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.06)',
     fontFamily: Fonts.bold,
   },
+
   inputError: {
     borderColor: '#e86a6a',
   },
+
   errText: {
     marginTop: 6,
     color: '#e86a6a',
     fontFamily: Fonts.bold,
     fontSize: 12,
   },
+
   okText: {
     marginTop: 6,
     color: '#35d0a3',
     fontFamily: Fonts.bold,
     fontSize: 12,
   },
+
   infoText: {
     marginTop: 6,
     color: '#9fb2c8',
