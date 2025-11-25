@@ -1,26 +1,30 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import Colors from '../constants/Colors';
-import Fonts from '../constants/Fonts';
+import { View, Text, Switch } from 'react-native';
+import { useAppTheme } from '../theme/ThemeContext';
 
 export default function SettingsScreen() {
+  const { theme, colors, toggleTheme } = useAppTheme();
+  const isDark = theme === 'dark';
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>settings</Text>
+    <View
+      style={{
+        flex: 1,
+        padding: 20,
+        justifyContent: 'center',
+        backgroundColor: colors.background,
+      }}
+    >
+      <Text
+        style={{
+          color: colors.text,
+          fontSize: 18,
+          marginBottom: 12,
+        }}
+      >
+        Karanlık Tema
+      </Text>
+      <Switch value={isDark} onValueChange={toggleTheme} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Colors.grayLight,
-  },
-  text: {
-    color: Colors.white,
-    fontFamily: Fonts.bold,
-    fontSize: 18,
-  },
-});

@@ -11,6 +11,7 @@ import Fonts from '../constants/Fonts';
 import { fbLogin, fbRegister, fbForgotPassword } from "../services/firebaseAuth";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import auth from "@react-native-firebase/auth";
+import { useAppTheme } from '../theme/ThemeContext';
 
 type Props = {
   initialTab?: "login" | "signup";
@@ -22,6 +23,7 @@ type Props = {
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Login">;
 
+// Bunlar artık sabit değil, tema ile override edeceğiz ama durabilirler
 const CARD_BG = "rgba(16,24,32,0.85)";
 const GoogleIcon = require("../assets/icons/google.png");
 const FIELD_BG = "#1d2a3a";
@@ -60,6 +62,7 @@ const LoginScreen: React.FC<Props> = ({
   onRegister,
 }) => {
   const navigation = useNavigation<Nav>();
+  const { theme, colors } = useAppTheme(); // 🔹 HOOK BURADA OLMALI
 
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
   const [email, setEmail] = useState("");
@@ -75,17 +78,15 @@ const LoginScreen: React.FC<Props> = ({
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailTaken, setEmailTaken] = useState<boolean | null>(null);
 
-  // NEW: touched bayrakları
-  const [emailTouched, setEmailTouched] = useState(false);     // NEW
-  const [passwordTouched, setPasswordTouched] = useState(false); // NEW
-  const [confirmTouched, setConfirmTouched] = useState(false);   // NEW
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
+  const [confirmTouched, setConfirmTouched] = useState(false);
 
   useEffect(() => {
     const err = emailFormatErr(email);
     setEmailError(err);
 
-    // e-posta kullanılabilirlik kontrolünü sadece yazmaya başladıktan sonra yap
-    if (tab === "signup" && emailTouched && !err && email.trim()) {  // NEW
+    if (tab === "signup" && emailTouched && !err && email.trim()) {
       setEmailBusy(true);
       setEmailTaken(null);
       const t = setTimeout(async () => {
@@ -246,8 +247,9 @@ const LoginScreen: React.FC<Props> = ({
   };
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+
       <ImageBackground
         source={{ uri: "https://cdn.tua.gov.tr/60c9fb9bdfff6.jpg" }}
         resizeMode="cover"
@@ -255,7 +257,7 @@ const LoginScreen: React.FC<Props> = ({
         blurRadius={18}
       />
 
-      <View style={styles.backdrop} />
+      <View style={[styles.backdrop, { backgroundColor: colors.background + '77' }]} />
 
       <KeyboardAvoidingView
         behavior={Platform.select({ ios: "padding", android: undefined })}
@@ -265,31 +267,63 @@ const LoginScreen: React.FC<Props> = ({
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
-            <View style={styles.tabs}>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.card,
+              },
+            ]}
+          >
+            {/* Tabs */}
+            <View
+              style={[
+                styles.tabs,
+                { backgroundColor: colors.background, borderColor: colors.card },
+              ]}
+            >
               <Pressable
                 onPress={() => setTab("login")}
-                style={[styles.tabbtn, tab === "login" && styles.tabBtnActive]}
+                style={[
+                  styles.tabbtn,
+                  tab === "login" && { backgroundColor: colors.card, borderColor: colors.card },
+                ]}
               >
-                <Text style={[styles.tabText, tab === "login" && styles.tabTextActive]}>
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color: colors.text },
+                    tab === "login" && { color: colors.primary },
+                  ]}
+                >
                   Login
                 </Text>
               </Pressable>
 
               <Pressable
                 onPress={() => setTab("signup")}
-                style={[styles.tabbtn, tab === "signup" && styles.tabBtnActive]}
+                style={[
+                  styles.tabbtn,
+                  tab === "signup" && { backgroundColor: colors.card, borderColor: colors.card },
+                ]}
               >
-                <Text style={[styles.tabText, tab === "signup" && styles.tabTextActive]}>
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color: colors.text },
+                    tab === "signup" && { color: colors.primary },
+                  ]}
+                >
                   Sign Up
                 </Text>
               </Pressable>
             </View>
 
-            <Text style={styles.title}>
+            <Text style={[styles.title, { color: colors.text }]}>
               {tab === "login" ? "Login" : "Sign Up"}
             </Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.subtitle, { color: colors.text }]}>
               {tab === "login"
                 ? "Start comparing prices!"
                 : "Join and start comparing prices!"}
@@ -299,24 +333,29 @@ const LoginScreen: React.FC<Props> = ({
             <View style={styles.inputWrapper}>
               <TextInput
                 value={email}
-                onChangeText={(t) => {                      
-                  if (!emailTouched) setEmailTouched(true);  
-                  setEmail(t);                              
+                onChangeText={(t) => {
+                  if (!emailTouched) setEmailTouched(true);
+                  setEmail(t);
                 }}
                 placeholder="Email"
-                placeholderTextColor="#93a4b8"
+                placeholderTextColor={colors.text + '66'}
                 autoCapitalize="none"
                 keyboardType="email-address"
                 style={[
                   styles.input,
-                  emailTouched && (!!emailError || emailTaken) && styles.inputError, 
+                  {
+                    backgroundColor: colors.card,
+                    color: colors.text,
+                    borderColor: colors.card,
+                  },
+                  emailTouched && (!!emailError || emailTaken) && styles.inputError,
                 ]}
                 returnKeyType="next"
               />
-              {emailTouched && !!emailError && (          
+              {emailTouched && !!emailError && (
                 <Text style={styles.errText}>{emailError}</Text>
               )}
-              {tab === "signup" && emailTouched && (      
+              {tab === "signup" && emailTouched && (
                 <>
                   {emailBusy && <Text style={styles.infoText}>Checking email…</Text>}
                   {emailTaken === true && !emailError && (
@@ -329,47 +368,59 @@ const LoginScreen: React.FC<Props> = ({
               )}
             </View>
 
+            {/* PASSWORD */}
             <View style={styles.inputWrapper}>
               <TextInput
                 value={password}
-                onChangeText={(t) => {                     
+                onChangeText={(t) => {
                   if (!passwordTouched) setPasswordTouched(true);
                   setPassword(t);
                 }}
                 placeholder="Password"
-                placeholderTextColor="#93a4b8"
+                placeholderTextColor={colors.text + '66'}
                 secureTextEntry
                 style={[
                   styles.input,
+                  {
+                    backgroundColor: colors.card,
+                    color: colors.text,
+                    borderColor: colors.card,
+                  },
                   passwordTouched && !!passwordError && styles.inputError,
                 ]}
                 returnKeyType={tab === "login" ? "done" : "next"}
                 onSubmitEditing={tab === "login" ? handleLogin : undefined}
               />
-              {passwordTouched && !!passwordError && (     
+              {passwordTouched && !!passwordError && (
                 <Text style={styles.errText}>{passwordError}</Text>
               )}
             </View>
 
+            {/* CONFIRM PASSWORD */}
             {tab === "signup" && (
               <View style={styles.inputWrapper}>
                 <TextInput
                   value={confirm}
-                  onChangeText={(t) => {                   
+                  onChangeText={(t) => {
                     if (!confirmTouched) setConfirmTouched(true);
                     setConfirm(t);
                   }}
                   placeholder="Confirm password"
-                  placeholderTextColor="#93a4b8"
+                  placeholderTextColor={colors.text + '66'}
                   secureTextEntry
                   style={[
                     styles.input,
-                    confirmTouched && !!confirmError && styles.inputError, 
+                    {
+                      backgroundColor: colors.card,
+                      color: colors.text,
+                      borderColor: colors.card,
+                    },
+                    confirmTouched && !!confirmError && styles.inputError,
                   ]}
                   returnKeyType="done"
                   onSubmitEditing={handleRegister}
                 />
-                {confirmTouched && !!confirmError && (    
+                {confirmTouched && !!confirmError && (
                   <Text style={styles.errText}>{confirmError}</Text>
                 )}
               </View>
@@ -377,21 +428,27 @@ const LoginScreen: React.FC<Props> = ({
 
             {tab === "login" && (
               <Pressable hitSlop={8} onPress={handleForgotPassword} style={styles.forgotRow}>
-                <Text style={styles.link}>{loading ? "..." : "Forgot password"}</Text>
+                <Text style={[styles.link, { color: colors.primary }]}>
+                  {loading ? "..." : "Forgot password"}
+                </Text>
               </Pressable>
             )}
 
+            {/* PRIMARY BUTTON */}
             {tab === "login" ? (
               <Pressable
                 onPress={handleLogin}
                 disabled={loading || !canLogin}
                 style={({ pressed }) => [
                   styles.primaryBtn,
+                  { backgroundColor: colors.primary },
                   (!canLogin || loading) && { opacity: 0.5 },
                   pressed && { opacity: 0.9 },
                 ]}
               >
-                <Text style={styles.primaryBtnText}>{loading ? "..." : "Login"}</Text>
+                <Text style={styles.primaryBtnText}>
+                  {loading ? "..." : "Login"}
+                </Text>
               </Pressable>
             ) : (
               <Pressable
@@ -399,21 +456,33 @@ const LoginScreen: React.FC<Props> = ({
                 disabled={!canSignup || loading}
                 style={({ pressed }) => [
                   styles.primaryBtn,
+                  { backgroundColor: colors.primary },
                   (!canSignup || loading) && { opacity: 0.5 },
                   pressed && { opacity: 0.9 },
                 ]}
               >
-                <Text style={styles.primaryBtnText}>{loading ? "..." : "Sign Up"}</Text>
+                <Text style={styles.primaryBtnText}>
+                  {loading ? "..." : "Sign Up"}
+                </Text>
               </Pressable>
             )}
 
-            <View style={styles.separator} />
-            <Pressable onPress={handleGoogle} style={styles.googleBtn} disabled={loadingGoogle}>
+            <View style={[styles.separator, { backgroundColor: colors.card }]} />
+
+            {/* GOOGLE BUTTON */}
+            <Pressable
+              onPress={handleGoogle}
+              style={[
+                styles.googleBtn,
+                { backgroundColor: colors.card, borderColor: colors.card },
+              ]}
+              disabled={loadingGoogle}
+            >
               <Image source={GoogleIcon} style={styles.googleIcon} />
-              <Text style={styles.googleText}>
+              <Text style={[styles.googleText, { color: colors.text }]}>
                 {tab === "login" ? "Log in with Google" : "Sign up with Google"}
               </Text>
-              {loadingGoogle && <ActivityIndicator style={{ marginLeft: 8 }} />}
+              {loadingGoogle && <ActivityIndicator style={{ marginLeft: 8 }} color={colors.primary} />}
             </Pressable>
 
             {tab === "login" && <View style={styles.footerRow} />}
@@ -429,11 +498,11 @@ export default LoginScreen;
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0a1118',
+    backgroundColor: '#0a1118', // override ediliyor
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(7, 12, 16, 0.45)',
+    backgroundColor: 'rgba(7, 12, 16, 0.45)', // override ediliyor
   },
   flex: {
     flex: 1,
@@ -491,7 +560,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 6,
-    color: '#9fb2c8',
+    color:'#14a5a3ff',
     textAlign: 'center',
     fontFamily: Fonts.bold,
   },
@@ -508,10 +577,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.06)',
     fontFamily: Fonts.bold,
   },
-  // 🔹 hata stili
   inputError: {
     borderColor: '#e86a6a',
-    backgroundColor: '#1f242c',
   },
   errText: {
     marginTop: 6,

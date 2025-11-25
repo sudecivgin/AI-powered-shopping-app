@@ -11,10 +11,11 @@ import {
   Image,
 } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
-import Colors from '../../constants/Colors';
 import { useNavigation } from '@react-navigation/native';
 import LottieView from 'lottie-react-native';
+
 import Fonts from '../../constants/Fonts';
+import { useAppTheme } from '../../theme/ThemeContext';
 
 const { width: SW } = Dimensions.get('window');
 const R = { padX: 0.064, btn: 0.195, kicker: 0.038, rowFromBtn: 0.26 } as const;
@@ -24,14 +25,6 @@ const BTN = 106.74;
 const EDGE = 90;
 const GAP = 6.869;
 const DESIGN_HEIGHT = 844;
-
-const C = {
-  primaryBlue: (Colors as any)?.primaryBlue ?? '#b754a2ff',
-  grayMedium: (Colors as any)?.grayMedium ?? '#94a3b8',
-  activeDot: (Colors as any)?.activeDot ?? '#5d82bfff',
-  text: (Colors as any)?.text ?? '#0f172a',
-  white: (Colors as any)?.white ?? '#ffffff',
-};
 
 type StepImage = ImageSourcePropType | string;
 
@@ -63,6 +56,7 @@ export const OnboardingSlider: React.FC<SliderProps> = ({
   onNext,
   onComplete,
 }) => {
+  const { theme, colors } = useAppTheme();
   const isLast = useMemo(() => currentStep >= steps.length - 1, [currentStep, steps.length]);
   const step = steps[currentStep];
 
@@ -83,20 +77,27 @@ export const OnboardingSlider: React.FC<SliderProps> = ({
   }, [isLast, onComplete, onNext]);
 
   const imageIsColor = isColorString(step.image);
+  const showImageBackground = !imageIsColor && theme === 'dark';
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View
-        style={styles.bgWrap}
+        style={[
+          styles.bgWrap,
+          {
+            backgroundColor:
+              theme === 'dark'
+                ? imageIsColor
+                  ? (step.image as string)
+                  : colors.background
+                : colors.background,
+          },
+        ]}
         pointerEvents="none"
         focusable={false}
         importantForAccessibility="no-hide-descendants"
       >
-        {imageIsColor && (
-          <View style={[RNStyleSheet.absoluteFill, { backgroundColor: step.image as string }]} />
-        )}
-
-        {!imageIsColor && (
+        {showImageBackground && (
           <ImageBackground
             source={resolveSource(step.image)}
             resizeMode="cover"
@@ -107,7 +108,7 @@ export const OnboardingSlider: React.FC<SliderProps> = ({
 
         {step.lottie?.uri && (
           <LottieView
-            key={`${currentStep}-${step.lottie.uri}`} 
+            key={`${currentStep}-${step.lottie.uri}`}
             ref={lottieRef}
             source={{ uri: step.lottie.uri }}
             autoPlay={step.lottie.autoPlay ?? true}
@@ -127,21 +128,31 @@ export const OnboardingSlider: React.FC<SliderProps> = ({
       </View>
 
       <View style={styles.textWrap}>
-        <Text style={styles.title}>{step.title}</Text>
-        <Text style={styles.desc}>{step.desc}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{step.title}</Text>
+        <Text style={[styles.desc, { color: colors.text }]}>{step.desc}</Text>
       </View>
 
       <View style={styles.pager}>
         {steps.map((_, i) => (
-          <View key={i} style={[styles.dot, i === currentStep && styles.dotActive]} />
+          <View
+            key={i}
+            style={[
+              styles.dot,
+              { backgroundColor: i === currentStep ? colors.primary : colors.card },
+            ]}
+          />
         ))}
       </View>
 
       <Pressable
         onPress={handlePress}
-        style={({ pressed }) => [styles.arrowBtn, pressed && { opacity: 0.9 }]}
+        style={({ pressed }) => [
+          styles.arrowBtn,
+          { backgroundColor: colors.primary },
+          pressed && { opacity: 0.9 },
+        ]}
       >
-        <Text style={styles.arrowText}>➜</Text>
+        <Text style={[styles.arrowText, { color: colors.background }]}>➜</Text>
       </Pressable>
     </View>
   );
@@ -150,13 +161,14 @@ export const OnboardingSlider: React.FC<SliderProps> = ({
 const Onboarding: React.FC = () => {
   const navigation = useNavigation<any>();
   const [currentStep, setCurrentStep] = useState(0);
+  const { colors } = useAppTheme();
 
   const steps = useMemo<OnboardingStep[]>(
     () => [
       {
         title: 'SMART SHOPPING STARTS HERE!',
         desc: 'Compare prices from different shopping\nsites on a single screen',
-        image: '#0f1820',
+        image: '#0f1820', 
         lottie: {
           uri: 'https://lottie.host/31fb0e0d-bfd0-4237-9010-b44c840d1c0f/sJWlJlFqr4.lottie',
           autoPlay: true,
@@ -176,12 +188,12 @@ const Onboarding: React.FC = () => {
         },
       },
     ],
-    []
+    [],
   );
 
   const handleNext = useCallback(
-    () => setCurrentStep((p) => Math.min(p + 1, steps.length - 1)),
-    [steps.length]
+    () => setCurrentStep(p => Math.min(p + 1, steps.length - 1)),
+    [steps.length],
   );
 
   const handleComplete = useCallback(() => {
@@ -189,7 +201,7 @@ const Onboarding: React.FC = () => {
   }, [navigation]);
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.primary }]}>
       <OnboardingSlider
         steps={steps}
         currentStep={currentStep}
@@ -222,7 +234,7 @@ const styles = StyleSheet.create({
 
   title: {
     color: '#ffffff',
-    fontFamily: Fonts.semiBold, 
+    fontFamily: Fonts.semiBold,
     fontSize: rv(25),
     lineHeight: Math.round(rv(30) * 1.2),
     textAlign: 'center',
@@ -231,7 +243,7 @@ const styles = StyleSheet.create({
   desc: {
     marginTop: 10,
     color: '#d1d5db',
-    fontFamily: Fonts.bold, // ✅ bold font
+    fontFamily: Fonts.bold,
     fontSize: rv(17),
     lineHeight: Math.round(rv(18) * 1.45),
     opacity: 0.95,
@@ -248,8 +260,12 @@ const styles = StyleSheet.create({
     gap: GAP,
   },
 
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#6b7280' },
-  dotActive: { backgroundColor: '#14a5a3ff' },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#6b7280',
+  },
 
   arrowBtn: {
     position: 'absolute',
@@ -258,7 +274,7 @@ const styles = StyleSheet.create({
     width: 70,
     height: 60,
     borderRadius: 28,
-    backgroundColor: '#14a5a3ff',
+    backgroundColor:'#14a5a3ff',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -269,10 +285,10 @@ const styles = StyleSheet.create({
   },
 
   arrowText: {
-    color: C.white,
+    color: '#ffffff',
     fontSize: 24,
     marginTop: -2,
-    fontFamily: Fonts.grotesk, // ✅ bold font
+    fontFamily: Fonts.grotesk,
   },
 
   lottie: {

@@ -9,8 +9,9 @@ import { fetchScrapedProducts } from '../services/scrape';
 import type { BackendProduct } from '../types/product';
 import ProductCard from '../components/ProductCard';
 import Fonts from '../constants/Fonts';
-import Colors from '../constants/Colors';
 import { addToHistory, getHistory, type SearchHistoryItem } from '../storage/searchHistory';
+import { useAppTheme } from '../theme/ThemeContext';
+import Colors from '../constants/Colors';
 
 function isValidUrl(url: string) {
   try {
@@ -27,6 +28,7 @@ function formatPrice(n?: number, currency?: string) {
 }
 
 export default function HomeScreen() {
+  const { colors } = useAppTheme(); // 🔥 TEMA
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -37,7 +39,6 @@ export default function HomeScreen() {
   useEffect(() => {
     (async () => {
       const list = await getHistory();
-      // ts'e göre yeni->eski
       setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
     })();
   }, []);
@@ -51,7 +52,7 @@ export default function HomeScreen() {
     setError('');
     const u = url.trim();
     if (!u) { setError('Please enter a product link.'); return; }
-    if (!isValidUrl(u)) { setError('Please enter a valid URL (e.g., https://www.trendyol.com/...).'); return; }
+    if (!isValidUrl(u)) { setError('Please enter a valid URL'); return; }
 
     setLoading(true);
     Keyboard.dismiss();
@@ -60,18 +61,15 @@ export default function HomeScreen() {
       const data = await fetchScrapedProducts(u);
       setProducts(data);
 
-      const ok = Array.isArray(data) && data.length > 0;
-      if (!ok) {
+      if (!Array.isArray(data) || data.length === 0) {
         setError('No results returned.');
         return;
       }
 
       await addToHistory(u);
-
       const list = await getHistory();
       setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
-    } catch (e: any) {
-      console.log('scrape err:', e?.message);
+    } catch {
       setError('Request failed. Check Base URL/port/CORS.');
     } finally {
       setLoading(false);
@@ -87,34 +85,44 @@ export default function HomeScreen() {
   const cheapest = sorted[0];
 
   return (
-    <SafeAreaView style={s.safe}>
-      <View style={s.container}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]}>
+      <View style={[s.container, { backgroundColor: colors.background }]}>
+
         <View style={s.row}>
           <TextInput
             value={url}
-            onChangeText={t => {
-              setUrl(t);
-              setShowSuggestions(t.length > 0);
-            }}
+            onChangeText={t => { setUrl(t); setShowSuggestions(t.length > 0); }}
             placeholder="Paste the product link here..."
-            placeholderTextColor="#7a7a7a"
+            placeholderTextColor={colors.text + '88'} 
+            style={[
+              s.input,
+              {
+                backgroundColor: colors.card,
+                color: colors.text,
+                borderColor: colors.card,
+              },
+            ]}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
             returnKeyType="search"
-            blurOnSubmit
-            enablesReturnKeyAutomatically
             onFocus={() => setShowSuggestions(true)}
             onSubmitEditing={onAnalyze}
-            style={s.input}
           />
         </View>
 
         {showSuggestions && history.length > 0 && (
-          <View style={s.suggestBox}>
+          <View
+            style={[
+              s.suggestBox,
+              { backgroundColor: colors.card, borderColor: colors.card },
+            ]}
+          >
             {history.map(it => (
               <TouchableOpacity key={it.id} onPress={() => onPickHistory(it.value)}>
-                <Text style={s.suggestText}>{it.value}</Text>
+                <Text style={[s.suggestText, { color: colors.text }]}>
+                  {it.value}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -122,16 +130,19 @@ export default function HomeScreen() {
 
         {loading && (
           <View style={{ alignItems: 'center', marginTop: 16 }}>
-            <ActivityIndicator size="large" color={Colors.primary} />
-            <Text style={s.analyzing}>Analyzing…</Text>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[s.analyzing, { color: colors.text }]}>Analyzing…</Text>
           </View>
         )}
 
-        {!!error && !loading && <Text style={s.err}>{error}</Text>}
+        {!!error && !loading && (
+          <Text style={[s.err, { color: Colors.danger }]}>{error}</Text>
+        )}
 
         {!loading && !error && !!sorted.length && (
-          <Text style={s.summary}>
-            {sorted.length} results · Lowest price: {formatPrice(cheapest?.price, cheapest?.currency)}
+          <Text style={[s.summary, { color: colors.text }]}>
+            {sorted.length} results · Lowest price:{' '}
+            {formatPrice(cheapest?.price, cheapest?.currency)}
           </Text>
         )}
 
@@ -141,31 +152,69 @@ export default function HomeScreen() {
             keyExtractor={(it, i) => it.productUrl + i}
             renderItem={({ item }) => <ProductCard item={item} />}
             contentContainerStyle={{ paddingBottom: 28 }}
-            ListEmptyComponent={<Text style={s.empty}>Results will appear here.</Text>}
+            ListEmptyComponent={
+              <Text style={[s.empty, { color: colors.text }]}>
+                Results will appear here.
+              </Text>
+            }
             showsVerticalScrollIndicator={false}
           />
         )}
+
       </View>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0d0f14' },
-  container: { flex: 1, backgroundColor: '#0d0f14', paddingHorizontal: 16, paddingTop: 60 },
+  safe: { flex: 1 },
+  container: { flex: 1, paddingHorizontal: 16, paddingTop: 60 },
   row: { flexDirection: 'row', gap: 8, marginBottom: 12, marginTop: 20 },
+
   input: {
-    flex: 1, height: 50, borderWidth: 1, borderColor: '#2a2e36', borderRadius: 14,
-    paddingHorizontal: 14, fontFamily: Fonts.bold, fontSize: RFValue(15),
-    color: '#e6e6e6', backgroundColor: '#141821',
+    flex: 1,
+    height: 50,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(15),
   },
+
   suggestBox: {
-    backgroundColor: '#141821', borderWidth: 1, borderColor: '#2a2e36',
-    borderRadius: 12, padding: 8, marginBottom: 8,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 8,
+    marginBottom: 8,
   },
-  suggestText: { color: '#e6e6e6', fontFamily: Fonts.bold, fontSize: RFValue(13), paddingVertical: 6 },
-  err: { color: '#ff6b6b', marginTop: 8, fontFamily: Fonts.semiBold, textAlign: 'center' },
-  analyzing: { color: '#9aa0a6', marginTop: 8, fontFamily: Fonts.bold },
-  summary: { color: '#9aa0a6', marginBottom: 8, marginTop: 8, fontFamily: Fonts.bold, textAlign: 'center' },
-  empty: { color: '#9aa0a6', fontFamily: Fonts.semiBold, textAlign: 'center', marginTop: 20 },
+
+  suggestText: {
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(13),
+    paddingVertical: 6,
+  },
+
+  err: {
+    marginTop: 8,
+    fontFamily: Fonts.semiBold,
+    textAlign: 'center',
+  },
+
+  analyzing: {
+    marginTop: 8,
+    fontFamily: Fonts.bold,
+  },
+
+  summary: {
+    marginBottom: 8,
+    marginTop: 8,
+    fontFamily: Fonts.bold,
+    textAlign: 'center',
+  },
+
+  empty: {
+    fontFamily: Fonts.semiBold,
+    textAlign: 'center',
+    marginTop: 20,
+  },
 });

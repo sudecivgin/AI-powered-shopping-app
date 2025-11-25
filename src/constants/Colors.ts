@@ -11,7 +11,9 @@ const Colors = {
   darkblue: '#0f172a',
     home:'#000000ff',
       blues: '#19213233',
-        primarys:'rgba(18, 147, 145, 1)f',
+        primarys:'rgba(18, 147, 145, 1)',
+
+         danger: '#FF3B30',
 
 
 

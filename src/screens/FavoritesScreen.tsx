@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, FlatList, Text, StyleSheet, TouchableOpacity,
-  Modal, ScrollView, Image, Alert
+  View,
+  FlatList,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Modal,
+  ScrollView,
+  Image,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +17,7 @@ import Fonts from '../constants/Fonts';
 import type { BackendProduct } from '../types/product';
 import { getFavorites, type FavItem } from '../storage/favorites';
 import { compareProducts, type CompareResponse } from '../services/llm';
+import { useAppTheme } from '../theme/ThemeContext';
 
 export default function FavoritesScreen() {
   const [favorites, setFavorites] = useState<FavItem[]>([]);
@@ -18,13 +26,22 @@ export default function FavoritesScreen() {
   const [result, setResult] = useState<CompareResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const { colors } = useAppTheme(); 
+
   const load = useCallback(async () => {
     const list = await getFavorites();
     setFavorites(list);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const toggleSelect = (item: FavItem) => {
     setSelected(prev => {
@@ -35,13 +52,13 @@ export default function FavoritesScreen() {
     });
   };
 
-  
   const selectionMode = selected.size > 0;
   const canCompare = selected.size >= 2;
   const empty = favorites.length === 0;
+
   const chosen = useMemo(
     () => favorites.filter(p => selected.has(p.productUrl)),
-    [favorites, selected]
+    [favorites, selected],
   );
 
   const onCompare = async () => {
@@ -49,22 +66,30 @@ export default function FavoritesScreen() {
     try {
       setSubmitting(true);
       setResult(null);
-      const urls = favorites.filter(f => selected.has(f.productUrl)).map(f => f.productUrl);
+      const urls = favorites
+        .filter(f => selected.has(f.productUrl))
+        .map(f => f.productUrl);
       const resp = await compareProducts(urls);
       setResult(resp);
       setShowCompare(true);
     } catch (e: any) {
-      Alert.alert('Hata', e?.message ?? 'Karşılaştırma sırasında bir sorun oluştu.');
+      Alert.alert(
+        'Hata',
+        e?.message ?? 'Karşılaştırma sırasında bir sorun oluştu.',
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={['top','bottom']}>
+    <SafeAreaView
+      style={[s.safe, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom']}
+    >
       <FlatList
         data={favorites}
-        keyExtractor={(item) => item.productUrl}
+        keyExtractor={item => item.productUrl}
         renderItem={({ item }) => (
           <ProductCard
             item={item as unknown as BackendProduct}
@@ -78,16 +103,35 @@ export default function FavoritesScreen() {
         ListHeaderComponent={
           <View style={s.header}>
             <View style={s.titleRow}>
-              <Text style={s.title}>
-                {selectionMode ? `Selected: ${selected.size}` : 'Favorites'}
+              <Text style={[s.title, { color: colors.text }]}>
+                {selectionMode
+                  ? `Selected: ${selected.size}`
+                  : 'Favorites'}
               </Text>
               {selectionMode && (
-                <TouchableOpacity onPress={() => setSelected(new Set())} style={s.cancelBtn}>
-                  <Text style={s.cancelText}>Cancel</Text>
+                <TouchableOpacity
+                  onPress={() => setSelected(new Set())}
+                  style={[
+                    s.cancelBtn,
+                    { backgroundColor: colors.card },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      s.cancelText,
+                      { color: colors.primary },
+                    ]}
+                  >
+                    Cancel
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
-            {empty && <Text style={s.muted}>Favorite product not found.</Text>}
+            {empty && (
+              <Text style={[s.muted, { color: colors.text }]}>
+                Favorite product not found.
+              </Text>
+            )}
           </View>
         }
       />
@@ -96,10 +140,26 @@ export default function FavoritesScreen() {
         <TouchableOpacity
           activeOpacity={canCompare ? 0.7 : 1}
           onPress={onCompare}
-          style={[s.fab, (!canCompare || submitting) && s.fabDisabled]}
+          style={[
+            s.fab,
+            { backgroundColor: colors.primary },
+            (!canCompare || submitting) && s.fabDisabled,
+          ]}
         >
-          <Text style={s.fabText}>{submitting ? 'Comparing…' : 'Compare'}</Text>
-          <Text style={s.fabCount}>{selected.size}</Text>
+          <Text style={[s.fabText, { color: colors.background }]}>
+            {submitting ? 'Comparing…' : 'Compare'}
+          </Text>
+          <Text
+            style={[
+              s.fabCount,
+              {
+                backgroundColor: colors.background,
+                color: colors.text,
+              },
+            ]}
+          >
+            {selected.size}
+          </Text>
         </TouchableOpacity>
       )}
 
@@ -113,6 +173,7 @@ export default function FavoritesScreen() {
     </SafeAreaView>
   );
 }
+
 
 function extractJsonCandidate(text: string): string {
   const fence = /```json([\s\S]*?)```/i.exec(text);
@@ -128,7 +189,11 @@ function safeParseLLM(text?: string): any | null {
   try {
     const parsed = JSON.parse(candidate);
     if (typeof parsed === 'string') {
-      try { return JSON.parse(parsed); } catch { return parsed; }
+      try {
+        return JSON.parse(parsed);
+      } catch {
+        return parsed;
+      }
     }
     return parsed;
   } catch {
@@ -136,12 +201,18 @@ function safeParseLLM(text?: string): any | null {
   }
 }
 
-function normalizeLLMResult(result: CompareResponse | null): CompareResponse | null {
+function normalizeLLMResult(
+  result: CompareResponse | null,
+): CompareResponse | null {
   if (!result) return null;
   if (result.products || result.comparison) return result;
   const parsed = safeParseLLM(result.raw_text);
   if (parsed && (parsed.products || parsed.comparison)) {
-    return { products: parsed.products, comparison: parsed.comparison, raw_text: undefined };
+    return {
+      products: parsed.products,
+      comparison: parsed.comparison,
+      raw_text: undefined,
+    };
   }
   return result;
 }
@@ -178,7 +249,13 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   }
 
   if (aCur !== bCur) {
-    return `${a.productName} (${formatPrice(aPrice, aCur)}) ve ${b.productName} (${formatPrice(bPrice, bCur)}) farklı para biriminde listelenmiş. Doğrudan kıyas yapmak doğru olmayabilir.`;
+    return `${a.productName} (${formatPrice(
+      aPrice,
+      aCur,
+    )}) ve ${b.productName} (${formatPrice(
+      bPrice,
+      bCur,
+    )}) farklı para biriminde listelenmiş. Doğrudan kıyas yapmak doğru olmayabilir.`;
   }
 
   const cheaperIsA = aPrice < bPrice;
@@ -190,12 +267,24 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   const cheaperPrice = cheaperIsA ? aPrice : bPrice;
 
   const lines: string[] = [
-    `• ${cheaperName} ${formatPrice(cheaperPrice, aCur)} ile ${expensiveName}’dan daha ucuz.`,
-    `• Fiyat farkı: ${formatPrice(diff, aCur)} (~%${pct.toFixed(1)}).`,
-    `• Platformlar: ${a.platformName || '—'} vs ${b.platformName || '—'}.`,
+    `• ${cheaperName} ${formatPrice(
+      cheaperPrice,
+      aCur,
+    )} ile ${expensiveName}’dan daha ucuz.`,
+    `• Fiyat farkı: ${formatPrice(
+      diff,
+      aCur,
+    )} (~%${pct.toFixed(1)}).`,
+    `• Platformlar: ${a.platformName || '—'} vs ${
+      b.platformName || '—'
+    }.`,
   ];
 
-  lines.push(`• Ürün bağlantıları:`, `   - ${a.productName}: ${a.productUrl}`, `   - ${b.productName}: ${b.productUrl}`);
+  lines.push(
+    `• Ürün bağlantıları:`,
+    `   - ${a.productName}: ${a.productUrl}`,
+    `   - ${b.productName}: ${b.productUrl}`,
+  );
 
   return lines.join('\n');
 }
@@ -231,15 +320,29 @@ function formatPrice(n?: number | string, currency?: string) {
 
 function FeatureList({ f }: { f?: Record<string, string> | string[] }) {
   if (!f) return null;
-  const list = Array.isArray(f) ? f : Object.entries(f).map(([k, v]) => `${k}: ${v}`);
+  const list = Array.isArray(f)
+    ? f
+    : Object.entries(f).map(([k, v]) => `${k}: ${v}`);
   return (
     <View style={{ marginTop: 8 }}>
-      {list.map((t, i) => <Text key={i} style={cs.featureItem}>• {t}</Text>)}
+      {list.map((t, i) => (
+        <Text key={i} style={cs.featureItem}>
+          • {t}
+        </Text>
+      ))}
     </View>
   );
 }
 
-function CompareModal({ visible, items, result, loading, onClose }: {
+
+
+function CompareModal({
+  visible,
+  items,
+  result,
+  loading,
+  onClose,
+}: {
   visible: boolean;
   items: FavItem[];
   result: CompareResponse | null;
@@ -247,14 +350,33 @@ function CompareModal({ visible, items, result, loading, onClose }: {
   onClose: () => void;
 }) {
   const norm = normalizeLLMResult(result);
+  const { colors } = useAppTheme(); 
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={cs.backdrop}>
-        <View style={cs.sheet}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <View style={[cs.backdrop, { backgroundColor: '#0009' }]}>
+        <View
+          style={[
+            cs.sheet,
+            { backgroundColor: colors.card },
+          ]}
+        >
           <View style={cs.sheetHeader}>
-            <Text style={cs.sheetTitle}>{loading ? 'Comparing…' : `To compare (${items.length})`}</Text>
-            <TouchableOpacity onPress={onClose}><Text style={cs.close}>Close</Text></TouchableOpacity>
+            <Text style={[cs.sheetTitle, { color: colors.text }]}>
+              {loading
+                ? 'Comparing…'
+                : `To compare (${items.length})`}
+            </Text>
+            <TouchableOpacity onPress={onClose}>
+              <Text style={[cs.close, { color: colors.primary }]}>
+                Close
+              </Text>
+            </TouchableOpacity>
           </View>
 
           <ScrollView
@@ -273,51 +395,158 @@ function CompareModal({ visible, items, result, loading, onClose }: {
               overScrollMode="always"
             >
               {items.map(item => (
-                <View key={item.productUrl} style={cs.card}>
-                  {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={cs.img} />}
-                  <Text numberOfLines={2} style={cs.name}>{item.productName}</Text>
-                  <Text style={cs.price}>{formatPrice(item.price, item.currency)}</Text>
-                  {!!item.platformName && <Text style={cs.platform}>{item.platformName}</Text>}
+                <View
+                  key={item.productUrl}
+                  style={[
+                    cs.card,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.card,
+                    },
+                  ]}
+                >
+                  {!!item.imageUrl && (
+                    <Image
+                      source={{ uri: item.imageUrl }}
+                      style={cs.img}
+                    />
+                  )}
+                  <Text
+                    numberOfLines={2}
+                    style={[cs.name, { color: colors.text }]}
+                  >
+                    {item.productName}
+                  </Text>
+                  <Text
+                    style={[
+                      cs.price,
+                      { color: colors.primary },
+                    ]}
+                  >
+                    {formatPrice(item.price, item.currency)}
+                  </Text>
+                  {!!item.platformName && (
+                    <Text
+                      style={[
+                        cs.platform,
+                        { color: colors.text },
+                      ]}
+                    >
+                      {item.platformName}
+                    </Text>
+                  )}
                 </View>
               ))}
             </ScrollView>
 
-            <View style={cs.hr} />
+            <View
+              style={[
+                cs.hr,
+                { backgroundColor: colors.card },
+              ]}
+            />
 
             {norm && (
               <View style={{ gap: 12 }}>
-                {Array.isArray(norm.products) && norm.products.length > 0 && (
-                  <View style={{ gap: 12 }}>
-                    <Text style={cs.blockTitle}>AI Highlights</Text>
-                    {norm.products.map((p: any, i: number) => (
-                      <View key={i} style={cs.aiCard}>
-                        <Text style={cs.aiName}>{p.name ?? `Product ${i + 1}`}</Text>
-                        {!!p.price && (
-                          <Text style={cs.aiLine}>
-                            Price: <Text style={cs.aiValue}>{formatPrice(p.price, p.currency)}</Text>
-                          </Text>
-                        )}
-                        {!!p.rating && (
-                          <Text style={cs.aiLine}>
-                            Rating: <Text style={cs.aiValue}>{p.rating}</Text>
-                          </Text>
-                        )}
-                        {!!p.summary && <Text style={cs.aiSummary}>{p.summary}</Text>}
-                        <FeatureList f={p.features} />
-                      </View>
-                    ))}
-                  </View>
-                )}
+                {Array.isArray(norm.products) &&
+                  norm.products.length > 0 && (
+                    <View style={{ gap: 12 }}>
+                      <Text
+                        style={[
+                          cs.blockTitle,
+                          { color: colors.text },
+                        ]}
+                      >
+                        AI Highlights
+                      </Text>
+                      {norm.products.map(
+                        (p: any, i: number) => (
+                          <View
+                            key={i}
+                            style={[
+                              cs.aiCard,
+                              {
+                                backgroundColor:
+                                  colors.background,
+                                borderColor: colors.card,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                cs.aiName,
+                                { color: colors.text },
+                              ]}
+                            >
+                              {p.name ?? `Product ${i + 1}`}
+                            </Text>
+                            {!!p.price && (
+                              <Text
+                                style={[
+                                  cs.aiLine,
+                                  { color: colors.text },
+                                ]}
+                              >
+                                Price:{' '}
+                                <Text
+                                  style={[
+                                    cs.aiValue,
+                                    { color: colors.primary },
+                                  ]}
+                                >
+                                  {formatPrice(
+                                    p.price,
+                                    p.currency,
+                                  )}
+                                </Text>
+                              </Text>
+                            )}
+                            {!!p.rating && (
+                              <Text
+                                style={[
+                                  cs.aiLine,
+                                  { color: colors.text },
+                                ]}
+                              >
+                                Rating:{' '}
+                                <Text
+                                  style={[
+                                    cs.aiValue,
+                                    { color: colors.primary },
+                                  ]}
+                                >
+                                  {p.rating}
+                                </Text>
+                              </Text>
+                            )}
+                            {!!p.summary && (
+                              <Text
+                                style={[
+                                  cs.aiSummary,
+                                  { color: colors.text },
+                                ]}
+                              >
+                                {p.summary}
+                              </Text>
+                            )}
+                            <FeatureList f={p.features} />
+                          </View>
+                        ),
+                      )}
+                    </View>
+                  )}
 
                 {(() => {
-                  const localText = buildLocalComparisonText(items);
-                  const llmText = pickComparisonText(result);
+                  const localText =
+                    buildLocalComparisonText(items);
+                  const llmText =
+                    pickComparisonText(result);
                   const compText = localText || llmText;
 
                   if (!compText) return null;
 
-                     
-                  
+     
+                  return null;
                 })()}
               </View>
             )}
@@ -332,48 +561,206 @@ function CompareModal({ visible, items, result, loading, onClose }: {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0d0f14' },
   header: { paddingHorizontal: 16, paddingTop: 8, marginBottom: 8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16, position: 'relative' },
-  title: { color: '#fff', fontSize: 22, fontFamily: Fonts.semiBold, textAlign: 'center' },
-  cancelBtn: { position: 'absolute', right: 0, paddingVertical: 4, paddingHorizontal: 12, backgroundColor: '#1f2937', borderRadius: 8 },
-  cancelText: { color: '#14a5a3', fontSize: 14, fontFamily: Fonts.semiBold },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    position: 'relative',
+  },
+  title: {
+    color: '#fff',
+    fontSize: 22,
+    fontFamily: Fonts.semiBold,
+    textAlign: 'center',
+  },
+  cancelBtn: {
+    position: 'absolute',
+    right: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    backgroundColor: '#1f2937',
+    borderRadius: 8,
+  },
+  cancelText: {
+    color: '#14a5a3',
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+  },
   list: { paddingBottom: 96, paddingHorizontal: 16 },
-  muted: { color: '#9aa0a6', textAlign: 'center', fontFamily: Fonts.semiBold, marginBottom: 8 },
-  fab: { position: 'absolute', right: 16, bottom: 20, backgroundColor: '#14a5a3', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 10, elevation: 6 },
+  muted: {
+    color: '#9aa0a6',
+    textAlign: 'center',
+    fontFamily: Fonts.semiBold,
+    marginBottom: 8,
+  },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 20,
+    backgroundColor: '#14a5a3',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    elevation: 6,
+  },
   fabDisabled: { opacity: 0.4 },
   fabText: { color: '#fff', fontWeight: '800' },
-  fabCount: { color: '#0d0f14', fontWeight: '900', backgroundColor: '#fff', paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden' },
+  fabCount: {
+    color: '#0d0f14',
+    fontWeight: '900',
+    backgroundColor: '#fff',
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
 });
 
 const cs = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#0009', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#0f141d', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, maxHeight: '85%' },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sheetTitle: { color: '#fff', fontFamily: Fonts.semiBold, fontSize: 18 },
-  close: { color: '#14a5a3', fontFamily: Fonts.semiBold, fontSize: 14 },
+  backdrop: {
+    flex: 1,
+    backgroundColor: '#0009',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: '#0f141d',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 16,
+    maxHeight: '85%',
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  sheetTitle: {
+    color: '#fff',
+    fontFamily: Fonts.semiBold,
+    fontSize: 18,
+  },
+  close: {
+    color: '#14a5a3',
+    fontFamily: Fonts.semiBold,
+    fontSize: 14,
+  },
   vScroll: { maxHeight: '85%' },
   vScrollContent: { paddingBottom: 16 },
   cards: { gap: 12, paddingVertical: 6 },
-  card: { width: 170, backgroundColor: '#151a23', borderWidth: 4, borderColor: '#232a35', borderRadius: 12, padding: 10 },
-  img: { width: '100%', height: 90, borderRadius: 8, backgroundColor: '#1e2430', marginBottom: 8 },
-  name: { color: '#e8eaed', fontFamily: Fonts.semiBold, fontSize: 13, marginBottom: 6 },
-  price: { color: '#fff', fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 2 },
-  platform: { color: '#8aa4ff', fontFamily: Fonts.semiBold, fontSize: 12 },
-  hr: { height: 1, backgroundColor: '#1d2531', marginVertical: 12, opacity: 0.6 },
-  blockTitle: { color: '#e8eaed', fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 6 },
-  aiBlock: { padding: 12, backgroundColor: '#11161f', borderRadius: 12, borderWidth: 1, borderColor: '#232a35' },
-  aiCard: { padding: 12, backgroundColor: '#151a23', borderRadius: 12, borderWidth: 1, borderColor: '#232a35' },
-  aiName: { color: '#fff', fontFamily: Fonts.semiBold, fontSize: 15, marginBottom: 6 },
+  card: {
+    width: 170,
+    backgroundColor: '#151a23',
+    borderWidth: 4,
+    borderColor: '#232a35',
+    borderRadius: 12,
+    padding: 10,
+  },
+  img: {
+    width: '100%',
+    height: 90,
+    borderRadius: 8,
+    backgroundColor: '#1e2430',
+    marginBottom: 8,
+  },
+  name: {
+    color: '#e8eaed',
+    fontFamily: Fonts.semiBold,
+    fontSize: 13,
+    marginBottom: 6,
+  },
+  price: {
+    color: '#fff',
+    fontFamily: Fonts.semiBold,
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  platform: {
+    color: '#8aa4ff',
+    fontFamily: Fonts.semiBold,
+    fontSize: 12,
+  },
+  hr: {
+    height: 1,
+    backgroundColor: '#1d2531',
+    marginVertical: 12,
+    opacity: 0.6,
+  },
+  blockTitle: {
+    color: '#e8eaed',
+    fontFamily: Fonts.semiBold,
+    fontSize: 14,
+    marginBottom: 6,
+  },
+  aiBlock: {
+    padding: 12,
+    backgroundColor: '#11161f',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#232a35',
+  },
+  aiCard: {
+    padding: 12,
+    backgroundColor: '#151a23',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#232a35',
+  },
+  aiName: {
+    color: '#fff',
+    fontFamily: Fonts.semiBold,
+    fontSize: 15,
+    marginBottom: 6,
+  },
   aiLine: { color: '#cbd5e1', marginBottom: 4 },
   aiValue: { color: '#d1d5db' },
-  aiSummary: { color: '#cbd5e1', marginTop: 4, marginBottom: 2 },
+  aiSummary: {
+    color: '#cbd5e1',
+    marginTop: 4,
+    marginBottom: 2,
+  },
   featureItem: { color: '#9aa0a6', marginBottom: 2 },
-  rawBlock: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#232a35' },
-  rawScroll: { maxHeight: 280, marginTop: 6, borderRadius: 8,  padding: 10 },
-  rawText: { color: '#cbd5e1', fontFamily: 'monospace', fontSize: 12, lineHeight: 18 },
+  rawBlock: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#232a35',
+  },
+  rawScroll: {
+    maxHeight: 280,
+    marginTop: 6,
+    borderRadius: 8,
+    padding: 10,
+  },
+  rawText: {
+    color: '#cbd5e1',
+    fontFamily: 'monospace',
+    fontSize: 12,
+    lineHeight: 18,
+  },
   table: { marginTop: 14, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cellLabel: { width: 90, color: '#9aa0a6', fontFamily: Fonts.semiBold, fontSize: 12, marginTop: 2 },
+  cellLabel: {
+    width: 90,
+    color: '#9aa0a6',
+    fontFamily: Fonts.semiBold,
+    fontSize: 12,
+    marginTop: 2,
+  },
   rowCells: { flexDirection: 'row', gap: 16, paddingRight: 8 },
-  cellValue: { minWidth: 140, color: '#e8eaed', fontFamily: Fonts.semiBold, fontSize: 13 },
-  cellUrl: { minWidth: 140, color: '#9aa0a6', fontFamily: Fonts.semiBold, fontSize: 12 },
+  cellValue: {
+    minWidth: 140,
+    color: '#e8eaed',
+    fontFamily: Fonts.semiBold,
+    fontSize: 13,
+  },
+  cellUrl: {
+    minWidth: 140,
+    color: '#9aa0a6',
+    fontFamily: Fonts.semiBold,
+    fontSize: 12,
+  },
 });

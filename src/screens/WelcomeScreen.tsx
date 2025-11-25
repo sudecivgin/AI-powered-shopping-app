@@ -1,11 +1,20 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, StatusBar, Animated, Platform, Easing } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  StatusBar,
+  Animated,
+  Platform,
+  Easing,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RFValue } from 'react-native-responsive-fontsize';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Colors from "../constants/Colors";
+import Colors from '../constants/Colors';
 import Fonts from '../constants/Fonts';
 import LottieView from 'lottie-react-native';
+import { useAppTheme } from '../theme/ThemeContext';
 
 type RootStackParamList = {
   Onboarding: undefined;
@@ -16,12 +25,15 @@ type RootStackParamList = {
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(() => resolve(), ms));
+const wait = (ms: number) =>
+  new Promise<void>(resolve => setTimeout(() => resolve(), ms));
 
 export default function WelcomeScreen({ route, navigation }: Props) {
   const insets = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(16)).current;
+
+  const { theme, colors } = useAppTheme();
 
   const name = route?.params?.name || 'User';
   const next = route?.params?.next || 'MainTabs';
@@ -58,19 +70,46 @@ export default function WelcomeScreen({ route, navigation }: Props) {
     <View
       style={[
         styles.container,
-        { paddingTop: insets.top + (Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0) },
+        {
+          backgroundColor: colors.background,
+          paddingTop:
+            insets.top +
+            (Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0),
+        },
       ]}
     >
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-      <Animated.View style={[styles.content, { opacity: fade, transform: [{ translateY: slide }] }]}>
+      <StatusBar
+        barStyle={theme === 'dark' ? 'light-content' : 'dark-content'}
+        translucent
+        backgroundColor="transparent"
+      />
+
+      <Animated.View
+        style={[
+          styles.content,
+          {
+            opacity: fade,
+            transform: [{ translateY: slide }],
+          },
+        ]}
+      >
         <LottieView
           source={require('../assets/lottie/Welcome Animation (1).json')}
           autoPlay
           loop
           style={styles.lottie}
         />
-        <Text style={styles.title}>Welcome, {name}!</Text>
-        <Text style={styles.desc}>Preparing your workspace…</Text>
+        <Text style={[styles.title, { color: colors.text }]}>
+          Welcome, {name}!
+        </Text>
+        <Text
+          style={[
+            styles.desc,
+            { color: theme === 'dark' ? Colors.grayLight : colors.text + '99' },
+          ]}
+        >
+          Preparing your workspace…
+        </Text>
       </Animated.View>
     </View>
   );
@@ -79,14 +118,14 @@ export default function WelcomeScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.darkblue,
+    backgroundColor: Colors.darkblue, 
     alignItems: 'center',
-    justifyContent: 'flex-start', 
+    justifyContent: 'flex-start',
     paddingHorizontal: RFValue(24, 844),
   },
   content: {
     alignItems: 'center',
-    marginTop: RFValue(150, 844), 
+    marginTop: RFValue(150, 844),
   },
   lottie: {
     width: RFValue(230, 844),

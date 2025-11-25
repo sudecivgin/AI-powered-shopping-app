@@ -3,6 +3,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity, Linking } from 'react-
 import Icon from 'react-native-vector-icons/Ionicons';
 import type { BackendProduct } from '../types/product';
 import { isFavorite, toggleFavorite } from '../storage/favorites';
+import { useAppTheme } from '../theme/ThemeContext';
 
 type Props = {
   item: BackendProduct;
@@ -17,9 +18,9 @@ function formatPrice(n?: number | string, currency?: string) {
   const toNumber = (val: number | string) => {
     if (typeof val === 'number') return val;
     const cleaned = String(val)
-      .replace(/[^\d,.-]/g, '')  
-      .replace(/\.(?=\d{3}(\D|$))/g, '') 
-      .replace(',', '.');         
+      .replace(/[^\d,.-]/g, '') // para dışı sembolleri sil
+      .replace(/\.(?=\d{3}(\D|$))/g, '') // binlik ayırıcı noktaları sil
+      .replace(',', '.'); // virgülü ondalık yap
     const num = Number(cleaned);
     return isFinite(num) ? num : NaN;
   };
@@ -36,6 +37,7 @@ function formatPrice(n?: number | string, currency?: string) {
 }
 
 export default function ProductCard({ item, selectable, selected, onToggleSelect }: Props) {
+  const { colors } = useAppTheme(); // 🎨 TEMA BURADA
   const [isFav, setIsFav] = useState(false);
 
   useEffect(() => {
@@ -48,49 +50,114 @@ export default function ProductCard({ item, selectable, selected, onToggleSelect
   };
 
   const handlePress = () => {
-    if (selectable) { onToggleSelect?.(); return; }
+    if (selectable) {
+      onToggleSelect?.();
+      return;
+    }
     if (item.productUrl) Linking.openURL(item.productUrl).catch(() => {});
   };
 
-  const handleLongPress = () => { onToggleSelect?.(); };
+  const handleLongPress = () => {
+    onToggleSelect?.();
+  };
 
   return (
     <TouchableOpacity
       activeOpacity={0.9}
-      style={[s.card, selected && s.cardSelected]}
+      style={[
+        s.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.card,
+        },
+        selected && [
+          s.cardSelected,
+          {
+            borderColor: colors.primary,
+            backgroundColor: colors.primary + '16', // hafif highlight
+          },
+        ],
+      ]}
       onPress={handlePress}
       onLongPress={handleLongPress}
       delayLongPress={500}
       accessibilityRole="button"
     >
       {(selectable || selected) && (
-        <View style={s.checkbox}>
-          <Icon name={selected ? 'checkbox' : 'square-outline'} size={24} color={selected ? '#1a803fff' : '#9aa0a6'} />
+        <View
+          style={[
+            s.checkbox,
+            {
+              backgroundColor: colors.card + 'dd',
+            },
+          ]}
+        >
+          <Icon
+            name={selected ? 'checkbox' : 'square-outline'}
+            size={24}
+            color={selected ? colors.primary : colors.text + '77'}
+          />
         </View>
       )}
 
-      {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={s.img} />}
+      {!!item.imageUrl && (
+        <Image
+          source={{ uri: item.imageUrl }}
+          style={[s.img, { backgroundColor: colors.background }]}
+        />
+      )}
 
       <View style={{ flex: 1 }}>
         <View style={s.header}>
-          <Text numberOfLines={2} style={s.title}>{item.productName}</Text>
+          <Text
+            numberOfLines={2}
+            style={[s.title, { color: colors.text }]}
+          >
+            {item.productName}
+          </Text>
 
           {!selectable && (
-            <TouchableOpacity onPress={onHeart} style={s.heartBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Icon name={isFav ? 'heart' : 'heart-outline'} size={22} color={isFav ? '#ff4d6d' : '#ccc'} />
+            <TouchableOpacity
+              onPress={onHeart}
+              style={s.heartBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Icon
+                name={isFav ? 'heart' : 'heart-outline'}
+                size={22}
+                color={isFav ? '#ff4d6d' : colors.text + '55'}
+              />
             </TouchableOpacity>
           )}
         </View>
 
-        {!!item.description && <Text numberOfLines={1} style={s.sub}>{item.description}</Text>}
+        {!!item.description && (
+          <Text
+            numberOfLines={1}
+            style={[s.sub, { color: colors.text + '99' }]}
+          >
+            {item.description}
+          </Text>
+        )}
 
         <View style={s.footer}>
-          <Text style={s.price}>{formatPrice(item.price, item.currency)}</Text>
-          {!!item.platformName && <Text style={s.platform}>{item.platformName}</Text>}
+          <Text style={[s.price, { color: colors.text }]}>
+            {formatPrice(item.price, item.currency)}
+          </Text>
+          {!!item.platformName && (
+            <Text style={[s.platform, { color: colors.primary }]}>
+              {item.platformName}
+            </Text>
+          )}
         </View>
 
         {!selectable && (
-          <View style={s.linkBtn}>
+          <View
+            style={[
+              s.linkBtn,
+              { backgroundColor: colors.primary },
+            ]}
+          >
             <Text style={s.linkText}>Go to Product</Text>
           </View>
         )}
@@ -106,9 +173,9 @@ const s = StyleSheet.create({
     gap: 14,
     padding: 14,
     borderRadius: 18,
-    backgroundColor: '#151a23',
+    backgroundColor: '#151a23', // tema ile override ediliyor
     borderWidth: 1,
-    borderColor: '#232a35',
+    borderColor: '#232a35', // tema override
     marginBottom: 14,
   },
   cardSelected: {
@@ -185,4 +252,3 @@ const s = StyleSheet.create({
     fontSize: 12,
   },
 });
-

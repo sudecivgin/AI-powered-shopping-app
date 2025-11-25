@@ -1,13 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import Colors from '../constants/Colors';
 import Fonts from '../constants/Fonts';
 
 import HomeScreen from '../screens/HomeScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-
+import { useAppTheme } from '../theme/ThemeContext'; 
 type MainTabParamList = {
   Home: undefined;
   Favorites: undefined;
@@ -17,24 +16,29 @@ type MainTabParamList = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabs() {
+  const { theme, colors } = useAppTheme();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: Colors.primarys,
-        tabBarInactiveTintColor: Colors.grayText,
+
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor:
+          theme === 'dark' ? colors.text + '66' : colors.text + '80',
+
         tabBarLabelStyle: {
           fontFamily: Fonts.medium,
           fontSize: 12,
-
+          marginBottom: 2,
         },
+
         tabBarStyle: {
-          backgroundColor: Colors.darkblue,
+          backgroundColor: colors.card,
           borderTopWidth: 0,
           elevation: 10,
           height: 60,
-
         },
+
         tabBarIcon: ({ color, size, focused }) => {
           let iconName = '';
 
@@ -46,15 +50,29 @@ export default function MainTabs() {
             iconName = focused ? 'cog' : 'cog-outline';
           }
 
-          return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
+          return (
+            <MaterialCommunityIcons name={iconName} size={size} color={color} />
+          );
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ title: 'Home' }}
+      />
 
-      <Tab.Screen name="Favorites" component={FavoritesScreen} options={{ title: 'Favorites' }} />
+      <Tab.Screen
+        name="Favorites"
+        component={FavoritesScreen}
+        options={{ title: 'Favorites' }}
+      />
 
-      <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: 'Settings' }}
+      />
     </Tab.Navigator>
   );
 }

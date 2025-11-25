@@ -1,4 +1,3 @@
-// src/services/llm.ts
 import { api } from '../lib/api';
 
 export type ComparedProduct = {
@@ -15,7 +14,6 @@ export type CompareResponse = {
   raw_text?: string;
 };
 
-// ```json ... ``` veya string içinde JSON dönerse temizle
 function extractJsonCandidate(text: string): string {
   const fenceJson = /```json([\s\S]*?)```/i.exec(text);
   if (fenceJson?.[1]) return fenceJson[1].trim();
@@ -50,13 +48,11 @@ export async function compareProducts(urls: string[]): Promise<CompareResponse> 
     throw new Error('Karşılaştırma için en az iki geçerli URL seçmelisin.');
   }
 
-  // Tek kesin rota (Swagger’a göre)
   const PATH = '/api/ProductCompare/compare';
 
   try {
     const res = await api.post(PATH, { urls: clean }, { timeout: 120000 });
 
-    // (İstersen debug) console.log('[LLM] STATUS:', res.status, 'PATH:', PATH);
     const normalized = tryParseAny(res.data);
 
     if (!normalized || typeof normalized !== 'object') {
@@ -72,7 +68,6 @@ export async function compareProducts(urls: string[]): Promise<CompareResponse> 
       : { raw_text: JSON.stringify(normalized) };
 
   } catch (e: any) {
-    // (İstersen debug) console.log('[LLM ERR]', e?.response?.status, e?.response?.data);
     throw e;
   }
 }
