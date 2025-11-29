@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,8 +12,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppTheme } from '../theme/ThemeContext';
 import Fonts from '../constants/Fonts';
 
-import { useTranslation } from 'react-i18next'; 
-import { useLanguage } from '../context/LanguageContext'; 
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '../context/LanguageContext';
+
+import {
+  getLlmMode,
+  setLlmMode as setLlmModeService,
+  type LlmMode,
+} from '../services/llm';
 
 export default function SettingsScreen() {
   const { theme, colors, toggleTheme } = useAppTheme();
@@ -27,6 +33,19 @@ export default function SettingsScreen() {
   const borderColor = (colors as any).border ?? (isDark ? '#1F2937' : '#E5E7EB');
   const mutedTextColor = (colors as any).muted ?? (isDark ? '#9CA3AF' : '#6B7280');
   const dangerColor = (colors as any).danger ?? '#EF4444';
+  const primaryColor = (colors as any).primary ?? colors.text;
+
+  const [llmMode, setLlmModeState] = useState<LlmMode>('cloud');
+
+  useEffect(() => {
+    const current = getLlmMode();
+    setLlmModeState(current);
+  }, []);
+
+  const handleLlmSelect = async (mode: LlmMode) => {
+    setLlmModeState(mode);
+    await setLlmModeService(mode);
+  };
 
   return (
     <SafeAreaView
@@ -102,7 +121,6 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* App Preferences */}
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
           {t('settings.appPreferences')}
         </Text>
@@ -142,6 +160,84 @@ export default function SettingsScreen() {
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
         </View>
+
+        <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
+          {t('settings.llmPreferences', 'LLM Tercihi')}
+        </Text>
+
+       <View
+  style={[
+    styles.card,
+    {
+      backgroundColor: cardBackground,
+      borderColor,
+    },
+  ]}
+>
+  {/* Cloud LLM */}
+  <TouchableOpacity
+    style={[
+      styles.row,
+      {
+        borderRadius: 12,
+        paddingVertical: 12,
+        borderColor: llmMode === 'cloud' ? primaryColor : borderColor,
+        marginBottom: 8,
+      },
+    ]}
+    onPress={() => handleLlmSelect('cloud')}
+  >
+    <View style={{ flex: 1, marginRight: 12 }}>
+      <Text style={[styles.rowText, { color: colors.text }]}>
+        {t('settings.cloud')}
+      </Text>
+    </View>
+
+    {llmMode === 'cloud' && (
+      <Text
+        style={{
+          color: primaryColor,
+          fontFamily: Fonts.semiBold,
+          fontSize: 14,
+        }}
+      >
+        ✓
+      </Text>
+    )}
+  </TouchableOpacity>
+
+  {/* Local LLM */}
+  <TouchableOpacity
+    style={[
+      styles.row,
+      {
+        borderRadius: 12,
+        paddingVertical: 12,
+        borderColor: llmMode === 'local' ? primaryColor : borderColor,
+      },
+    ]}
+    onPress={() => handleLlmSelect('local')}
+  >
+    <View style={{ flex: 1, marginRight: 12 }}>
+      <Text style={[styles.rowText, { color: colors.text }]}>
+        {t('settings.local')}
+      </Text>
+    </View>
+
+    {llmMode === 'local' && (
+      <Text
+        style={{
+          color: primaryColor,
+          fontFamily: Fonts.semiBold,
+          fontSize: 14,
+        }}
+      >
+        ✓
+      </Text>
+    )}
+  </TouchableOpacity>
+</View>
+
 
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
           {t('settings.securityPrivacy')}
