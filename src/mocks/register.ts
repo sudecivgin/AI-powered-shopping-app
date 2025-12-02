@@ -89,14 +89,14 @@ export function register(api: AxiosInstance) {
   });
 
   // GET /scrape?productUrl=...
-  mock.onGet('/api/ProductScraping/scrape').reply((config) => {
+  mock.onGet('/api/scrape').reply((config) => {
     const productUrl = (config.params?.productUrl ?? '') as string;
     console.log('🧪 MOCK GET /scrape productUrl =', productUrl);
     return [200, sortAscByPrice(filterByUrl(seed, productUrl))];
   });
 
   // POST /scrape  body:{ productUrl }
-  mock.onPost('/api/ProductScraping/scrape').reply((config) => {
+  mock.onPost('/api/scrape').reply((config) => {
     const body = readBody<{ productUrl?: string }>(config);
     const productUrl = body?.productUrl ?? '';
     console.log('🧪 MOCK POST /scrape productUrl =', productUrl);

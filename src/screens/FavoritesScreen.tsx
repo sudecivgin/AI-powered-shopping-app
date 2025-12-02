@@ -9,6 +9,7 @@ import {
   ScrollView,
   Image,
   Alert,
+  
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ import ProductCard from '../components/ProductCard';
 import Fonts from '../constants/Fonts';
 import type { BackendProduct } from '../types/product';
 import { getFavorites, type FavItem } from '../storage/favorites';
-import { compareProducts, type CompareResponse } from '../services/llm';
+import { compareProducts, getLlmMode, type LocalLlmProductPayload, type CompareResponse } from '../services/llm';
 import { useAppTheme } from '../theme/ThemeContext';
 import { useTranslation } from 'react-i18next'; // 🔹
 
@@ -63,26 +64,50 @@ export default function FavoritesScreen() {
     [favorites, selected],
   );
 
-  const onCompare = async () => {
-    if (!canCompare || submitting) return;
-    try {
-      setSubmitting(true);
-      setResult(null);
-      const urls = favorites
-        .filter(f => selected.has(f.productUrl))
-        .map(f => f.productUrl);
-      const resp = await compareProducts(urls);
-      setResult(resp);
-      setShowCompare(true);
-    } catch (e: any) {
-      Alert.alert(
-        t('common.error'),
-        e?.message ?? t('favorites.compareError'),
-      );
-    } finally {
-      setSubmitting(false);
+const onCompare = async () => {
+  if (!canCompare || submitting) return;
+
+  try {
+    setSubmitting(true);
+    setResult(null);
+
+    const chosenItems = favorites.filter(f => selected.has(f.productUrl));
+    const urls = chosenItems.map(f => f.productUrl);
+
+    const mode = getLlmMode();
+
+    let resp: CompareResponse;
+
+    if (mode === 'local') {
+      // Yerel LLM için ürün payload’ını hazırla
+    const localProducts: LocalLlmProductPayload[] = chosenItems.map(p => ({
+  name: p.productName ?? 'Unnamed product',   // ✅ her zaman string
+  price: String(p.price ?? ''),               // ✅ string
+  description: String(
+    (p as any).productDescription ??
+      `${p.productName ?? 'Ürün'} - ${p.platformName ?? ''} - ${p.productUrl}`,
+  ),                                          // ✅ her zaman string
+  platform: p.platformName ?? 'unknown',      // ✅ her zaman string
+}));
+
+
+      resp = await compareProducts(urls, localProducts);
+    } else {
+      resp = await compareProducts(urls);
     }
-  };
+
+    setResult(resp);
+    setShowCompare(true);
+  } catch (e: any) {
+    Alert.alert(
+      t('common.error'),
+      e?.message ?? t('favorites.compareError'),
+    );
+  } finally {
+    setSubmitting(false);
+  }
+};
+
 
   return (
     <SafeAreaView

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../lib/api';
 
 
+
 export type LlmMode = 'cloud' | 'local';
 
 const LLM_MODE_KEY = '@llm_mode';
@@ -34,6 +35,9 @@ export async function initLlmMode() {
   }
 }
 
+/* ================================
+ *  TIPLER
+ * ================================ */
 
 export type ComparedProduct = {
   name?: string;
@@ -49,6 +53,7 @@ export type CompareResponse = {
   raw_text?: string;
 };
 
+// Local LLM endpoint'ine gidecek ürün payload'ı
 export type LocalLlmProductPayload = {
   name: string;
   price: string;
@@ -56,7 +61,11 @@ export type LocalLlmProductPayload = {
   platform: string;
 };
 
+/* ================================
+ *  YARDIMCI FONKSİYONLAR
+ * ================================ */
 
+// ```json ... ``` veya ``` ... ``` içindeki JSON'u temizle
 function extractJsonCandidate(text: string): string {
   const fenceJson = /```json([\s\S]*?)```/i.exec(text);
   if (fenceJson?.[1]) return fenceJson[1].trim();
@@ -86,9 +95,11 @@ function tryParseAny(input: any): any {
   return input;
 }
 
-/* ---------- Cloud LLM (eski compare ---------- */
+/* ================================
+ *  CLOUD LLM
+ * ================================ */
 
-async function compareProductsCloud(urls: string[]): Promise<CompareResponse> {
+export async function compareProducts(urls: string[]): Promise<CompareResponse> {
   const clean = urls
     .map(u => (typeof u === 'string' ? u.trim() : ''))
     .filter(u => /^https?:\/\/.+/i.test(u));
@@ -99,78 +110,77 @@ async function compareProductsCloud(urls: string[]): Promise<CompareResponse> {
 
   const PATH = '/api/ProductCompare/compare';
 
-  const res = await api.post(PATH, { urls: clean }, { timeout: 120000 });
+  try {
+    const res = await api.post(
+      PATH,
+      { urls: clean },
+      { timeout: 120000 },
+    );
 
-  const normalized = tryParseAny(res.data);
+    const normalized = tryParseAny(res.data);
 
-  if (!normalized || typeof normalized !== 'object') {
-    return { raw_text: String(res.data ?? '') };
-  }
+    if (!normalized || typeof normalized !== 'object') {
+      return { raw_text: String(res.data ?? '') };
+    }
 
-  const products = Array.isArray((normalized as any).products)
-    ? (normalized as any).products
-    : undefined;
-  const comparison = (normalized as any).comparison ?? undefined;
-  const raw_text =
-    typeof (normalized as any).raw_text === 'string'
-      ? (normalized as any).raw_text
+    const products = Array.isArray((normalized as any).products)
+      ? (normalized as any).products
       : undefined;
+    const comparison = (normalized as any).comparison ?? undefined;
+    const raw_text =
+      typeof (normalized as any).raw_text === 'string'
+        ? (normalized as any).raw_text
+        : undefined;
 
-  return products || comparison || raw_text
-    ? { products, comparison, raw_text }
-    : { raw_text: JSON.stringify(normalized) };
+    return products || comparison || raw_text
+      ? { products, comparison, raw_text }
+      : { raw_text: JSON.stringify(normalized) };
+  } catch (e: any) {
+    throw e;
+  }
 }
 
+/* ================================
+ *  LOCAL LLM
+ * ================================ */
 
-async function compareProductsLocal(
+export async function compareProductsLocal(
   products: LocalLlmProductPayload[],
 ): Promise<CompareResponse> {
   if (!products || products.length < 2) {
-    throw new Error('Yerel LLM için en az iki ürün göndermelisin.');
+    throw new Error(
+      'Yerel LLM karşılaştırması için en az iki ürün göndermelisin.',
+    );
   }
 
   const PATH = '/api/ProductCompare/localllmcompare';
 
-  const res = await api.post(
-    PATH,
-    { products },
-    { timeout: 120000 },
-  );
+  try {
+    const res = await api.post(
+      PATH,
+      { products },
+      { timeout: 120000 },
+    );
 
-  const normalized = tryParseAny(res.data);
+    const normalized = tryParseAny(res.data);
 
-  if (!normalized || typeof normalized !== 'object') {
-    return { raw_text: String(res.data ?? '') };
-  }
-
-  const productsResp = Array.isArray((normalized as any).products)
-    ? (normalized as any).products
-    : undefined;
-  const comparison = (normalized as any).comparison ?? undefined;
-  const raw_text =
-    typeof (normalized as any).raw_text === 'string'
-      ? (normalized as any).raw_text
-      : undefined;
-
-  return productsResp || comparison || raw_text
-    ? { products: productsResp, comparison, raw_text }
-    : { raw_text: JSON.stringify(normalized) };
-}
-
-export async function compareProducts(
-  urls: string[],
-  localProducts?: LocalLlmProductPayload[],
-): Promise<CompareResponse> {
-  const mode = getLlmMode();
-
-  if (mode === 'local') {
-    if (!localProducts || localProducts.length < 2) {
-      throw new Error(
-        'Yerel LLM seçili iken en az iki ürün bilgisi (name, price, description, platform) sağlamalısın.',
-      );
+    if (!normalized || typeof normalized !== 'object') {
+      return { raw_text: String(res.data ?? '') };
     }
-    return compareProductsLocal(localProducts);
-  }
 
-  return compareProductsCloud(urls);
+    const resultProducts = Array.isArray((normalized as any).products)
+      ? (normalized as any).products
+      : undefined;
+    const comparison = (normalized as any).comparison ?? undefined;
+    const raw_text =
+      typeof (normalized as any).raw_text === 'string'
+        ? (normalized as any).raw_text
+        : undefined;
+
+    return resultProducts || comparison || raw_text
+      ? { products: resultProducts, comparison, raw_text }
+      : { raw_text: JSON.stringify(normalized) };
+  } catch (e: any) {
+    throw e;
+  }
 }
