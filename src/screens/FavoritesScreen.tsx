@@ -9,7 +9,6 @@ import {
   ScrollView,
   Image,
   Alert,
-  
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,9 +16,15 @@ import ProductCard from '../components/ProductCard';
 import Fonts from '../constants/Fonts';
 import type { BackendProduct } from '../types/product';
 import { getFavorites, type FavItem } from '../storage/favorites';
-import { compareProducts, getLlmMode, type LocalLlmProductPayload, type CompareResponse } from '../services/llm';
+import {
+  compareProducts,
+  compareProductsLocal,
+  getLlmMode,
+  type LocalLlmProductPayload,
+  type CompareResponse,
+} from '../services/llm';
 import { useAppTheme } from '../theme/ThemeContext';
-import { useTranslation } from 'react-i18next'; // 🔹
+import { useTranslation } from 'react-i18next';
 
 export default function FavoritesScreen() {
   const [favorites, setFavorites] = useState<FavItem[]>([]);
@@ -29,7 +34,7 @@ export default function FavoritesScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const { colors } = useAppTheme();
-  const { t } = useTranslation(); // 🔹
+  const { t } = useTranslation();
 
   const load = useCallback(async () => {
     const list = await getFavorites();
@@ -64,50 +69,50 @@ export default function FavoritesScreen() {
     [favorites, selected],
   );
 
-const onCompare = async () => {
-  if (!canCompare || submitting) return;
+  const onCompare = async () => {
+    if (!canCompare || submitting) return;
 
-  try {
-    setSubmitting(true);
-    setResult(null);
+    try {
+      setSubmitting(true);
+      setResult(null);
 
-    const chosenItems = favorites.filter(f => selected.has(f.productUrl));
-    const urls = chosenItems.map(f => f.productUrl);
+      const chosenItems = favorites.filter(f => selected.has(f.productUrl));
+      const urls = chosenItems.map(f => f.productUrl);
 
-    const mode = getLlmMode();
+      const mode = getLlmMode();
+      let resp: CompareResponse;
 
-    let resp: CompareResponse;
+      if (mode === 'local') {
+        // Yerel LLM için ürün payload'ını hazırla
+        const localProducts: LocalLlmProductPayload[] = chosenItems.map(p => ({
+          name: p.productName ?? 'Unnamed product',
+          price: String(p.price ?? ''),
+          description: String(
+            (p as any).productDescription ??
+              `${p.productName ?? 'Ürün'} - ${p.platformName ?? ''} - ${
+                p.productUrl
+              }`,
+          ),
+          platform: p.platformName ?? 'unknown',
+        }));
 
-    if (mode === 'local') {
-      // Yerel LLM için ürün payload’ını hazırla
-    const localProducts: LocalLlmProductPayload[] = chosenItems.map(p => ({
-  name: p.productName ?? 'Unnamed product',   // ✅ her zaman string
-  price: String(p.price ?? ''),               // ✅ string
-  description: String(
-    (p as any).productDescription ??
-      `${p.productName ?? 'Ürün'} - ${p.platformName ?? ''} - ${p.productUrl}`,
-  ),                                          // ✅ her zaman string
-  platform: p.platformName ?? 'unknown',      // ✅ her zaman string
-}));
+        resp = await compareProductsLocal(localProducts);
+      } else {
+        // Cloud LLM – URL listesiyle
+        resp = await compareProducts(urls);
+      }
 
-
-      resp = await compareProducts(urls, localProducts);
-    } else {
-      resp = await compareProducts(urls);
+      setResult(resp);
+      setShowCompare(true);
+    } catch (e: any) {
+      Alert.alert(
+        t('common.error'),
+        e?.message ?? t('favorites.compareError'),
+      );
+    } finally {
+      setSubmitting(false);
     }
-
-    setResult(resp);
-    setShowCompare(true);
-  } catch (e: any) {
-    Alert.alert(
-      t('common.error'),
-      e?.message ?? t('favorites.compareError'),
-    );
-  } finally {
-    setSubmitting(false);
-  }
-};
-
+  };
 
   return (
     <SafeAreaView
@@ -138,16 +143,10 @@ const onCompare = async () => {
               {selectionMode && (
                 <TouchableOpacity
                   onPress={() => setSelected(new Set())}
-                  style={[
-                    s.cancelBtn,
-                    { backgroundColor: colors.card },
-                  ]}
+                  style={[s.cancelBtn, { backgroundColor: colors.card }]}
                 >
                   <Text
-                    style={[
-                      s.cancelText,
-                      { color: colors.primary },
-                    ]}
+                    style={[s.cancelText, { color: colors.primary }]}
                   >
                     {t('common.cancel')}
                   </Text>
@@ -201,6 +200,9 @@ const onCompare = async () => {
   );
 }
 
+/* ===========================
+ *  LLM / TEXT HELPERS
+ * =========================== */
 
 function extractJsonCandidate(text: string): string {
   const fence = /```json([\s\S]*?)```/i.exec(text);
@@ -232,17 +234,28 @@ function normalizeLLMResult(
   result: CompareResponse | null,
 ): CompareResponse | null {
   if (!result) return null;
+
   if (result.products || result.comparison) return result;
+
   const parsed = safeParseLLM(result.raw_text);
-  if (parsed && (parsed.products || parsed.comparison)) {
+  if (!parsed) return result;
+
+  const root: any = (parsed as any).response ?? parsed;
+
+  const products = Array.isArray(root.products) ? root.products : undefined;
+  const comparison = root.comparison ?? undefined;
+
+  if (products || comparison) {
     return {
-      products: parsed.products,
-      comparison: parsed.comparison,
-      raw_text: undefined,
+      products,
+      comparison,
+      raw_text: undefined, 
     };
   }
+
   return result;
 }
+
 
 function stripCodeFences(input?: string): string {
   if (!input) return '';
@@ -252,15 +265,27 @@ function stripCodeFences(input?: string): string {
 function pickComparisonText(r: CompareResponse | null): string | null {
   if (!r) return null;
   const anyComp: any = (r as any).comparison;
+
   if (typeof anyComp === 'string' && anyComp.trim().length > 0) {
     return stripCodeFences(anyComp);
   }
+
   if (typeof r.raw_text === 'string') {
     const t = stripCodeFences(r.raw_text);
     return t.length ? t : null;
   }
+
+  if (anyComp && typeof anyComp === 'object' && typeof anyComp.summary === 'string') {
+    const t = stripCodeFences(anyComp.summary);
+    return t.length ? t : null;
+  }
+
   return null;
 }
+
+/* ===========================
+ *  LOCAL FALLBACK TEXT
+ * =========================== */
 
 function buildLocalComparisonText(items: FavItem[]): string | null {
   if (!items || items.length !== 2) return null;
@@ -316,6 +341,10 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   return lines.join('\n');
 }
 
+/* ===========================
+ *  PRICE / CURRENCY HELPERS
+ * =========================== */
+
 function mapCurrency(cur?: string) {
   if (!cur) return 'TRY';
   const c = String(cur).toUpperCase();
@@ -345,6 +374,10 @@ function formatPrice(n?: number | string, currency?: string) {
   }).format(num);
 }
 
+/* ===========================
+ *  SMALL COMPONENTS
+ * =========================== */
+
 function FeatureList({ f }: { f?: Record<string, string> | string[] }) {
   if (!f) return null;
   const list = Array.isArray(f)
@@ -361,6 +394,10 @@ function FeatureList({ f }: { f?: Record<string, string> | string[] }) {
   );
 }
 
+/* ===========================
+ *  COMPARE MODAL
+ * =========================== */
+
 function CompareModal({
   visible,
   items,
@@ -376,7 +413,7 @@ function CompareModal({
 }) {
   const norm = normalizeLLMResult(result);
   const { colors } = useAppTheme();
-  const { t } = useTranslation(); // 🔹
+  const { t } = useTranslation();
 
   return (
     <Modal
@@ -413,6 +450,7 @@ function CompareModal({
             nestedScrollEnabled
             overScrollMode="always"
           >
+            {/* Seçili ürün kartları */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -492,8 +530,7 @@ function CompareModal({
                             style={[
                               cs.aiCard,
                               {
-                                backgroundColor:
-                                  colors.background,
+                                backgroundColor: colors.background,
                                 borderColor: colors.card,
                               },
                             ]}
@@ -564,13 +601,51 @@ function CompareModal({
 
                 {(() => {
                   const localText = buildLocalComparisonText(items);
-                  const llmText = pickComparisonText(result);
-                  const compText = localText || llmText;
+                  const llmBase = norm ?? result;
+                  const llmText = pickComparisonText(llmBase);
+                  const compText = llmText || localText;
 
                   if (!compText) return null;
 
-                  // Şimdilik texti göstermiyoruz, istersen buraya da bir Text ekleriz
-                  return null;
+                  const lines = compText
+                    .split('\n')
+                    .filter(l => l.trim().length > 0);
+
+                  return (
+                    <View
+                      style={[
+                        cs.aiCard,
+                        {
+                          backgroundColor: colors.background,
+                          borderColor: colors.card,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          cs.blockTitle,
+                          { color: colors.text, marginBottom: 4 },
+                        ]}
+                      >
+                        {t(
+                          'favorites.aiComparisonTitle',
+                          'LLM Karşılaştırma Özeti',
+                        )}
+                      </Text>
+
+                      {lines.map((line, idx) => (
+                        <Text
+                          key={idx}
+                          style={[
+                            cs.aiSummary,
+                            { color: colors.text },
+                          ]}
+                        >
+                          {line}
+                        </Text>
+                      ))}
+                    </View>
+                  );
                 })()}
               </View>
             )}
@@ -580,6 +655,7 @@ function CompareModal({
     </Modal>
   );
 }
+
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0d0f14' },
@@ -602,11 +678,9 @@ const s = StyleSheet.create({
     right: 0,
     paddingVertical: 4,
     paddingHorizontal: 12,
-    backgroundColor: '#1f2937',
     borderRadius: 8,
   },
   cancelText: {
-    color: '#14a5a3',
     fontSize: 14,
     fontFamily: Fonts.semiBold,
   },
@@ -621,7 +695,6 @@ const s = StyleSheet.create({
     position: 'absolute',
     right: 16,
     bottom: 20,
-    backgroundColor: '#14a5a3',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 28,
@@ -739,8 +812,6 @@ const cs = StyleSheet.create({
     marginBottom: 2,
   },
   featureItem: { color: '#9aa0a6', marginBottom: 2 },
-  // diğer stiller aynı
-
   rawBlock: {
     padding: 12,
     borderRadius: 12,

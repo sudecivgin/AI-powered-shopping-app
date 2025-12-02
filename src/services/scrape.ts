@@ -16,7 +16,7 @@ function parsePriceLike(val: any): number | undefined {
 
 export async function fetchScrapedProducts(url: string): Promise<BackendProduct[]> {
   const res = await api.post(
-    '/api/compare',   // 🔴 /api/scrape yerine burası
+    '/api/compare',   
     { url },
     { timeout: 60000 },
   );

@@ -1,8 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../lib/api';
 
-
-
 export type LlmMode = 'cloud' | 'local';
 
 const LLM_MODE_KEY = '@llm_mode';
@@ -35,9 +33,7 @@ export async function initLlmMode() {
   }
 }
 
-/* ================================
- *  TIPLER
- * ================================ */
+
 
 export type ComparedProduct = {
   name?: string;
@@ -53,7 +49,7 @@ export type CompareResponse = {
   raw_text?: string;
 };
 
-// Local LLM endpoint'ine gidecek ürün payload'ı
+
 export type LocalLlmProductPayload = {
   name: string;
   price: string;
@@ -61,12 +57,14 @@ export type LocalLlmProductPayload = {
   platform: string;
 };
 
-/* ================================
- *  YARDIMCI FONKSİYONLAR
- * ================================ */
 
-// ```json ... ``` veya ``` ... ``` içindeki JSON'u temizle
+const CLOUD_COMPARE_PATH = '/api/ProductCompare/compare';
+
+const LOCAL_COMPARE_PATH = '/api/ProductCompare/localllmcompare';
+
+
 function extractJsonCandidate(text: string): string {
+  if (!text) return '';
   const fenceJson = /```json([\s\S]*?)```/i.exec(text);
   if (fenceJson?.[1]) return fenceJson[1].trim();
   const fenceAny = /```([\s\S]*?)```/i.exec(text);
@@ -76,6 +74,7 @@ function extractJsonCandidate(text: string): string {
 
 function tryParseAny(input: any): any {
   if (input && typeof input === 'object') return input;
+
   if (typeof input === 'string') {
     const candidate = extractJsonCandidate(input);
     try {
@@ -92,12 +91,11 @@ function tryParseAny(input: any): any {
       return input;
     }
   }
+
   return input;
 }
 
-/* ================================
- *  CLOUD LLM
- * ================================ */
+
 
 export async function compareProducts(urls: string[]): Promise<CompareResponse> {
   const clean = urls
@@ -108,14 +106,14 @@ export async function compareProducts(urls: string[]): Promise<CompareResponse> 
     throw new Error('Karşılaştırma için en az iki geçerli URL seçmelisin.');
   }
 
-  const PATH = '/api/ProductCompare/compare';
-
   try {
     const res = await api.post(
-      PATH,
+      CLOUD_COMPARE_PATH,
       { urls: clean },
       { timeout: 120000 },
     );
+
+    console.log('CLOUD LLM RAW RESPONSE ==>', res.data);
 
     const normalized = tryParseAny(res.data);
 
@@ -124,25 +122,34 @@ export async function compareProducts(urls: string[]): Promise<CompareResponse> 
     }
 
     const products = Array.isArray((normalized as any).products)
-      ? (normalized as any).products
+      ? ((normalized as any).products as ComparedProduct[])
       : undefined;
-    const comparison = (normalized as any).comparison ?? undefined;
+
+    const comparison =
+      (normalized as any).comparison &&
+      typeof (normalized as any).comparison === 'object'
+        ? ((normalized as any).comparison as Record<string, any>)
+        : undefined;
+
     const raw_text =
       typeof (normalized as any).raw_text === 'string'
-        ? (normalized as any).raw_text
+        ? ((normalized as any).raw_text as string)
         : undefined;
 
     return products || comparison || raw_text
       ? { products, comparison, raw_text }
       : { raw_text: JSON.stringify(normalized) };
   } catch (e: any) {
-    throw e;
+    console.log('CLOUD LLM ERROR ==>', e?.message ?? e);
+    return {
+      raw_text:
+        e?.response?.data
+          ? JSON.stringify(e.response.data)
+          : String(e?.message ?? e),
+    };
   }
 }
 
-/* ================================
- *  LOCAL LLM
- * ================================ */
 
 export async function compareProductsLocal(
   products: LocalLlmProductPayload[],
@@ -153,14 +160,14 @@ export async function compareProductsLocal(
     );
   }
 
-  const PATH = '/api/ProductCompare/localllmcompare';
-
   try {
     const res = await api.post(
-      PATH,
+      LOCAL_COMPARE_PATH,
       { products },
       { timeout: 120000 },
     );
+
+    console.log('LOCAL LLM RAW RESPONSE ==>', res.data);
 
     const normalized = tryParseAny(res.data);
 
@@ -169,18 +176,30 @@ export async function compareProductsLocal(
     }
 
     const resultProducts = Array.isArray((normalized as any).products)
-      ? (normalized as any).products
+      ? ((normalized as any).products as ComparedProduct[])
       : undefined;
-    const comparison = (normalized as any).comparison ?? undefined;
+
+    const comparison =
+      (normalized as any).comparison &&
+      typeof (normalized as any).comparison === 'object'
+        ? ((normalized as any).comparison as Record<string, any>)
+        : undefined;
+
     const raw_text =
       typeof (normalized as any).raw_text === 'string'
-        ? (normalized as any).raw_text
+        ? ((normalized as any).raw_text as string)
         : undefined;
 
     return resultProducts || comparison || raw_text
       ? { products: resultProducts, comparison, raw_text }
       : { raw_text: JSON.stringify(normalized) };
   } catch (e: any) {
-    throw e;
+    console.log('LOCAL LLM ERROR ==>', e?.message ?? e);
+    return {
+      raw_text:
+        e?.response?.data
+          ? JSON.stringify(e.response.data)
+          : String(e?.message ?? e),
+    };
   }
 }
