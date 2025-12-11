@@ -15,14 +15,11 @@ import Colors from '../constants/Colors';
 import Fonts from '../constants/Fonts';
 import LottieView from 'lottie-react-native';
 import { useAppTheme } from '../theme/ThemeContext';
-import { useTranslation } from 'react-i18next'; // 🔹
+import { useTranslation } from 'react-i18next';
 
-type RootStackParamList = {
-  Onboarding: undefined;
-  Login: undefined;
-  Welcome: { name?: string; next?: keyof RootStackParamList } | undefined;
-  MainTabs: undefined;
-};
+// ⛔️ BUNU SİL: type RootStackParamList = { ... }
+// ✅ YERİNE BUNU KULLAN:
+import type { RootStackParamList } from '../navigation/AppNavigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
 
@@ -35,7 +32,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
   const slide = useRef(new Animated.Value(16)).current;
 
   const { theme, colors } = useAppTheme();
-  const { t } = useTranslation(); // 🔹
+  const { t } = useTranslation();
 
   const name = route?.params?.name || 'User';
   const next = route?.params?.next || 'MainTabs';
@@ -60,7 +57,7 @@ export default function WelcomeScreen({ route, navigation }: Props) {
     (async () => {
       await wait(1200);
       if (!alive) return;
-      navigation.replace(next as keyof RootStackParamList);
+      navigation.replace(next); // tipi zaten keyof RootStackParamList
     })();
 
     return () => {

@@ -9,15 +9,11 @@ const Colors = {
   blue: '#0f1820',
   primary:' #14a5a3ff',
   darkblue: '#0f172a',
-    home:'#000000ff',
-      blues: '#19213233',
-        primarys:'rgba(18, 147, 145, 1)',
-
-         danger: '#FF3B30',
-
-
-
-
+  home:'#000000ff',
+  blues: '#19213233',
+  primarys:'rgba(18, 147, 145, 1)',
+  danger: '#FF3B30',
+  darkness: '#1F2937',
 };
 
 export default Colors;

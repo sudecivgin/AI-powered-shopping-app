@@ -7,6 +7,7 @@ export type User = {
   firstName?: string;
   lastName?: string;
   phoneNumber?: string;
+   avatarUrl?: string;
 };
 
 export async function login(payload: { email: string; password: string }) {

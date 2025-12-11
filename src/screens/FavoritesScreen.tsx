@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from 'react';
 import {
   View,
   FlatList,
@@ -9,9 +15,14 @@ import {
   ScrollView,
   Image,
   Alert,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { api } from '../lib/api';
+
 import ProductCard from '../components/ProductCard';
 import Fonts from '../constants/Fonts';
 import type { BackendProduct } from '../types/product';
@@ -25,6 +36,9 @@ import {
 } from '../services/llm';
 import { useAppTheme } from '../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
+
+// 🔹 Chat ikonu
+const chatIcon = require('../assets/chatIcon.png');
 
 export default function FavoritesScreen() {
   const [favorites, setFavorites] = useState<FavItem[]>([]);
@@ -72,6 +86,8 @@ export default function FavoritesScreen() {
   const onCompare = async () => {
     if (!canCompare || submitting) return;
 
+    let success = false;
+
     try {
       setSubmitting(true);
       setResult(null);
@@ -83,7 +99,6 @@ export default function FavoritesScreen() {
       let resp: CompareResponse;
 
       if (mode === 'local') {
-        // Yerel LLM için ürün payload'ını hazırla
         const localProducts: LocalLlmProductPayload[] = chosenItems.map(p => ({
           name: p.productName ?? 'Unnamed product',
           price: String(p.price ?? ''),
@@ -103,7 +118,7 @@ export default function FavoritesScreen() {
       }
 
       setResult(resp);
-      setShowCompare(true);
+      success = true;
     } catch (e: any) {
       Alert.alert(
         t('common.error'),
@@ -111,6 +126,10 @@ export default function FavoritesScreen() {
       );
     } finally {
       setSubmitting(false);
+      // 🔹 Yükleme bitti, sonuç başarılıysa şimdi modalı aç
+      if (success) {
+        setShowCompare(true);
+      }
     }
   };
 
@@ -145,9 +164,7 @@ export default function FavoritesScreen() {
                   onPress={() => setSelected(new Set())}
                   style={[s.cancelBtn, { backgroundColor: colors.card }]}
                 >
-                  <Text
-                    style={[s.cancelText, { color: colors.primary }]}
-                  >
+                  <Text style={[s.cancelText, { color: colors.primary }]}>
                     {t('common.cancel')}
                   </Text>
                 </TouchableOpacity>
@@ -171,6 +188,7 @@ export default function FavoritesScreen() {
             { backgroundColor: colors.primary },
             (!canCompare || submitting) && s.fabDisabled,
           ]}
+          disabled={!canCompare || submitting}
         >
           <Text style={[s.fabText, { color: colors.background }]}>
             {submitting ? t('favorites.comparing') : t('favorites.compare')}
@@ -189,11 +207,23 @@ export default function FavoritesScreen() {
         </TouchableOpacity>
       )}
 
+      {/* 🔹 ANA EKRAN ÜSTÜ YÜKLENİYOR OVERLAY */}
+      {submitting && (
+        <View style={s.loadingOverlay}>
+          <View style={[s.loadingBox, { backgroundColor: colors.card }]}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={[s.loadingText, { color: colors.text }]}>
+              {t('favorites.waitingForResponse', 'Yanıt bekleniyor...')}
+            </Text>
+          </View>
+        </View>
+      )}
+
       <CompareModal
         visible={showCompare}
         items={chosen}
         result={result}
-        loading={submitting}
+        loading={false} // Compare bittiğinde modal açıldığı için burada loading kullanmıyoruz
         onClose={() => setShowCompare(false)}
       />
     </SafeAreaView>
@@ -235,6 +265,7 @@ function normalizeLLMResult(
 ): CompareResponse | null {
   if (!result) return null;
 
+  // Eski davranışı koru: products / comparison varsa direkt kullan
   if (result.products || result.comparison) return result;
 
   const parsed = safeParseLLM(result.raw_text);
@@ -249,13 +280,12 @@ function normalizeLLMResult(
     return {
       products,
       comparison,
-      raw_text: undefined, 
+      raw_text: undefined,
     };
   }
 
   return result;
 }
-
 
 function stripCodeFences(input?: string): string {
   if (!input) return '';
@@ -275,7 +305,11 @@ function pickComparisonText(r: CompareResponse | null): string | null {
     return t.length ? t : null;
   }
 
-  if (anyComp && typeof anyComp === 'object' && typeof anyComp.summary === 'string') {
+  if (
+    anyComp &&
+    typeof anyComp === 'object' &&
+    typeof anyComp.summary === 'string'
+  ) {
     const t = stripCodeFences(anyComp.summary);
     return t.length ? t : null;
   }
@@ -323,13 +357,8 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
       cheaperPrice,
       aCur,
     )} ile ${expensiveName}’dan daha ucuz.`,
-    `• Fiyat farkı: ${formatPrice(
-      diff,
-      aCur,
-    )} (~%${pct.toFixed(1)}).`,
-    `• Platformlar: ${a.platformName || '—'} vs ${
-      b.platformName || '—'
-    }.`,
+    `• Fiyat farkı: ${formatPrice(diff, aCur)} (~%${pct.toFixed(1)}).`,
+    `• Platformlar: ${a.platformName || '—'} vs ${b.platformName || '—'}.`,
   ];
 
   lines.push(
@@ -395,6 +424,229 @@ function FeatureList({ f }: { f?: Record<string, string> | string[] }) {
 }
 
 /* ===========================
+ *  CHAT MODAL
+ * =========================== */
+
+type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+};
+
+function ChatModal({
+  visible,
+  onClose,
+  summaryText,
+  sessionId,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  summaryText: string | null;
+  sessionId: string | null;
+}) {
+  const [sending, setSending] = useState(false);
+  const { colors } = useAppTheme();
+  const { t } = useTranslation();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
+  const scrollRef = useRef<ScrollView | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setMessages(prev => {
+        if (prev.length > 0) return prev;
+        if (!summaryText) return prev;
+        return [
+          {
+            id: 'summary',
+            role: 'assistant',
+            text: summaryText,
+          },
+        ];
+      });
+    } else {
+      setMessages([]);
+      setInput('');
+      setSending(false);
+    }
+  }, [visible, summaryText]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollToEnd({ animated: true });
+    }
+  }, [messages]);
+
+  const handleSend = async () => {
+    const trimmed = input.trim();
+    if (!trimmed || sending) return;
+
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      text: trimmed,
+    };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+
+    // sessionId yoksa bilgilendir
+    if (!sessionId) {
+      const fallback: ChatMessage = {
+        id: `${Date.now().toString()}-no-session`,
+        role: 'assistant',
+        text:
+          'Şu an sohbet oturumu için sessionId alınamadı. ' +
+          'Karşılaştırma endpointi sessionId döndüğünde bu alan tam çalışacak.',
+      };
+      setMessages(prev => [...prev, fallback]);
+      return;
+    }
+
+    try {
+      setSending(true);
+
+      const resp = await api.post('/api/ProductCompare/chat', {
+        sessionId,
+        message: trimmed,
+      });
+
+      const data = resp.data;
+      const assistantText =
+        data?.answer ??
+        data?.message ??
+        (typeof data === 'string' ? data : JSON.stringify(data));
+
+      const assistantMessage: ChatMessage = {
+        id: `${Date.now().toString()}-ai`,
+        role: 'assistant',
+        text: assistantText,
+      };
+
+      setMessages(prev => [...prev, assistantMessage]);
+    } catch (error: any) {
+      const errMsg =
+        error?.response?.data?.message ??
+        error?.message ??
+        'Sohbet isteği gönderilirken bir hata oluştu.';
+
+      const assistantMessage: ChatMessage = {
+        id: `${Date.now().toString()}-error`,
+        role: 'assistant',
+        text: errMsg,
+      };
+
+      setMessages(prev => [...prev, assistantMessage]);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <View style={cs.chatBackdrop}>
+        <View
+          style={[
+            cs.chatSheet,
+            { backgroundColor: colors.card },
+          ]}
+        >
+          <View style={cs.chatHeader}>
+            <Text style={[cs.chatTitle, { color: colors.text }]}>
+              {t('favorites.aiChatTitle', 'LLM Chat')}
+            </Text>
+            <TouchableOpacity onPress={onClose}>
+              <Text style={[cs.close, { color: colors.primary }]}>
+                {t('common.close')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            ref={scrollRef}
+            style={cs.chatScroll}
+            contentContainerStyle={cs.chatScrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {messages.map(m => (
+              <View
+                key={m.id}
+                style={[
+                  cs.chatBubble,
+                  m.role === 'user'
+                    ? cs.chatBubbleUser
+                    : cs.chatBubbleAssistant,
+                ]}
+              >
+                <Text
+                  style={[
+                    cs.chatBubbleText,
+                    {
+                      color:
+                        m.role === 'user'
+                          ? colors.background
+                          : colors.text,
+                    },
+                  ]}
+                >
+                  {m.text}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+
+          <View
+            style={[
+              cs.chatInputRow,
+              { borderColor: colors.card },
+            ]}
+          >
+            <TextInput
+              style={[
+                cs.chatInput,
+                { color: colors.text },
+              ]}
+              placeholder={t(
+                'favorites.aiChatPlaceholder',
+                'Sorunu buraya yaz...',
+              )}
+              placeholderTextColor="#6b7280"
+              value={input}
+              onChangeText={setInput}
+              multiline
+            />
+            <TouchableOpacity
+              style={[
+                cs.chatSendButton,
+                {
+                  backgroundColor: colors.primary,
+                  opacity: input.trim() && !sending ? 1 : 0.5,
+                },
+              ]}
+              disabled={!input.trim() || sending}
+              onPress={handleSend}
+            >
+              <Text
+                style={[
+                  cs.chatSendText,
+                  { color: colors.background },
+                ]}
+              >
+                {sending ? '…' : '➤'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/* ===========================
  *  COMPARE MODAL
  * =========================== */
 
@@ -412,119 +664,133 @@ function CompareModal({
   onClose: () => void;
 }) {
   const norm = normalizeLLMResult(result);
+  const sessionId =
+    (norm as any)?.sessionId ??
+    (result as any)?.sessionId ??
+    null;
+
   const { colors } = useAppTheme();
   const { t } = useTranslation();
+  const [showChat, setShowChat] = useState(false);
+
+  const comparisonText = useMemo(() => {
+    const localText = buildLocalComparisonText(items);
+    const llmBase = norm ?? result;
+    const llmText = pickComparisonText(llmBase);
+    return llmText || localText || null;
+  }, [items, norm, result]);
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <View style={[cs.backdrop, { backgroundColor: '#0009' }]}>
-        <View
-          style={[
-            cs.sheet,
-            { backgroundColor: colors.card },
-          ]}
-        >
-          <View style={cs.sheetHeader}>
-            <Text style={[cs.sheetTitle, { color: colors.text }]}>
-              {loading
-                ? t('favorites.comparing')
-                : t('favorites.modalTitle', { count: items.length })}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <Text style={[cs.close, { color: colors.primary }]}>
-                {t('common.close')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            style={cs.vScroll}
-            contentContainerStyle={cs.vScrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-            overScrollMode="always"
+    <>
+      <Modal
+        visible={visible}
+        animationType="slide"
+        transparent
+        onRequestClose={onClose}
+      >
+        <View style={[cs.backdrop, { backgroundColor: '#0009' }]}>
+          <View
+            style={[
+              cs.sheet,
+              { backgroundColor: colors.card },
+            ]}
           >
-            {/* Seçili ürün kartları */}
+            <View style={cs.sheetHeader}>
+              <Text style={[cs.sheetTitle, { color: colors.text }]}>
+                {loading
+                  ? t('favorites.comparing')
+                  : t('favorites.modalTitle', { count: items.length })}
+              </Text>
+              <TouchableOpacity onPress={onClose}>
+                <Text style={[cs.close, { color: colors.primary }]}>
+                  {t('common.close')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={cs.cards}
+              style={cs.vScroll}
+              contentContainerStyle={cs.vScrollContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
               nestedScrollEnabled
               overScrollMode="always"
             >
-              {items.map(item => (
-                <View
-                  key={item.productUrl}
-                  style={[
-                    cs.card,
-                    {
-                      backgroundColor: colors.background,
-                      borderColor: colors.card,
-                    },
-                  ]}
-                >
-                  {!!item.imageUrl && (
-                    <Image
-                      source={{ uri: item.imageUrl }}
-                      style={cs.img}
-                    />
-                  )}
-                  <Text
-                    numberOfLines={2}
-                    style={[cs.name, { color: colors.text }]}
-                  >
-                    {item.productName}
-                  </Text>
-                  <Text
+              {/* Seçili ürün kartları */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={cs.cards}
+                nestedScrollEnabled
+                overScrollMode="always"
+              >
+                {items.map(item => (
+                  <View
+                    key={item.productUrl}
                     style={[
-                      cs.price,
-                      { color: colors.primary },
+                      cs.card,
+                      {
+                        backgroundColor: colors.background,
+                        borderColor: colors.card,
+                      },
                     ]}
                   >
-                    {formatPrice(item.price, item.currency)}
-                  </Text>
-                  {!!item.platformName && (
+                    {!!item.imageUrl && (
+                      <Image
+                        source={{ uri: item.imageUrl }}
+                        style={cs.img}
+                      />
+                    )}
+                    <Text
+                      numberOfLines={2}
+                      style={[cs.name, { color: colors.text }]}
+                    >
+                      {item.productName}
+                    </Text>
                     <Text
                       style={[
-                        cs.platform,
-                        { color: colors.text },
+                        cs.price,
+                        { color: colors.primary },
                       ]}
                     >
-                      {item.platformName}
+                      {formatPrice(item.price, item.currency)}
                     </Text>
-                  )}
-                </View>
-              ))}
-            </ScrollView>
-
-            <View
-              style={[
-                cs.hr,
-                { backgroundColor: colors.card },
-              ]}
-            />
-
-            {norm && (
-              <View style={{ gap: 12 }}>
-                {Array.isArray(norm.products) &&
-                  norm.products.length > 0 && (
-                    <View style={{ gap: 12 }}>
+                    {!!item.platformName && (
                       <Text
                         style={[
-                          cs.blockTitle,
+                          cs.platform,
                           { color: colors.text },
                         ]}
                       >
-                        {t('favorites.aiHighlights')}
+                        {item.platformName}
                       </Text>
-                      {norm.products.map(
-                        (p: any, i: number) => (
+                    )}
+                  </View>
+                ))}
+              </ScrollView>
+
+              <View
+                style={[
+                  cs.hr,
+                  { backgroundColor: colors.card },
+                ]}
+              />
+
+              {/* AI highlights + LLM özeti (eski davranışı koruyoruz) */}
+              {norm && (
+                <View style={{ gap: 12 }}>
+                  {Array.isArray(norm.products) &&
+                    norm.products.length > 0 && (
+                      <View style={{ gap: 12 }}>
+                        <Text
+                          style={[
+                            cs.blockTitle,
+                            { color: colors.text },
+                          ]}
+                        >
+                          {t('favorites.aiHighlights')}
+                        </Text>
+                        {norm.products.map((p: any, i: number) => (
                           <View
                             key={i}
                             style={[
@@ -594,20 +860,16 @@ function CompareModal({
                             )}
                             <FeatureList f={p.features} />
                           </View>
-                        ),
-                      )}
-                    </View>
-                  )}
+                        ))}
+                      </View>
+                    )}
+                </View>
+              )}
 
-                {(() => {
-                  const localText = buildLocalComparisonText(items);
-                  const llmBase = norm ?? result;
-                  const llmText = pickComparisonText(llmBase);
-                  const compText = llmText || localText;
-
-                  if (!compText) return null;
-
-                  const lines = compText
+              {/* LLM Karşılaştırma Özeti (sadece text) */}
+              {comparisonText &&
+                (() => {
+                  const lines = comparisonText
                     .split('\n')
                     .filter(l => l.trim().length > 0);
 
@@ -618,13 +880,17 @@ function CompareModal({
                         {
                           backgroundColor: colors.background,
                           borderColor: colors.card,
+                          marginTop: 12,
                         },
                       ]}
                     >
                       <Text
                         style={[
                           cs.blockTitle,
-                          { color: colors.text, marginBottom: 4 },
+                          {
+                            color: colors.text,
+                            marginBottom: 4,
+                          },
                         ]}
                       >
                         {t(
@@ -647,15 +913,43 @@ function CompareModal({
                     </View>
                   );
                 })()}
-              </View>
-            )}
-          </ScrollView>
+            </ScrollView>
+
+            {/* 🔹 MODALIN ALTINDA ORTA CHAT BUTONU */}
+            <TouchableOpacity
+              style={[
+                cs.chatButton,
+                { backgroundColor: colors.primary },
+              ]}
+              onPress={() => setShowChat(true)}
+              activeOpacity={0.8}
+            >
+              <Image
+                source={chatIcon}
+                style={[
+                  cs.chatButtonIcon,
+                  { tintColor: colors.background },
+                ]}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+
+      <ChatModal
+        visible={showChat}
+        onClose={() => setShowChat(false)}
+        summaryText={comparisonText}
+        sessionId={sessionId}
+      />
+    </>
   );
 }
 
+/* ===========================
+ *  STYLES
+ * =========================== */
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0d0f14' },
@@ -712,6 +1006,30 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 10,
     overflow: 'hidden',
+  },
+
+  // 🔹 Ana ekran overlay
+  loadingOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingBox: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  loadingText: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 13,
   },
 });
 
@@ -812,44 +1130,104 @@ const cs = StyleSheet.create({
     marginBottom: 2,
   },
   featureItem: { color: '#9aa0a6', marginBottom: 2 },
-  rawBlock: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#232a35',
+
+  // 🔹 Chat butonu (modal altında, ortada)
+  chatButton: {
+    marginTop: 12,
+    alignSelf: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  rawScroll: {
-    maxHeight: 280,
-    marginTop: 6,
-    borderRadius: 8,
-    padding: 10,
+  chatButtonIcon: {
+    width: 18,
+    height: 18,
   },
-  rawText: {
-    color: '#cbd5e1',
-    fontFamily: 'monospace',
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  table: { marginTop: 14, gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cellLabel: {
-    width: 90,
-    color: '#9aa0a6',
-    fontFamily: Fonts.semiBold,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  rowCells: { flexDirection: 'row', gap: 16, paddingRight: 8 },
-  cellValue: {
-    minWidth: 140,
-    color: '#e8eaed',
+  chatButtonText: {
     fontFamily: Fonts.semiBold,
     fontSize: 13,
   },
-  cellUrl: {
-    minWidth: 140,
-    color: '#9aa0a6',
+
+  // 🔹 Chat modal stilleri
+  chatBackdrop: {
+    flex: 1,
+    backgroundColor: '#000a',
+    justifyContent: 'flex-end',
+  },
+  chatSheet: {
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 10,
+    maxHeight: '90%',
+  },
+  chatHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  chatTitle: {
     fontFamily: Fonts.semiBold,
-    fontSize: 12,
+    fontSize: 16,
+  },
+  chatScroll: {
+    flexGrow: 0,
+    maxHeight: '70%',
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  chatScrollContent: {
+    paddingVertical: 4,
+    paddingBottom: 16,
+  },
+  chatBubble: {
+    maxWidth: '80%',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  chatBubbleUser: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#14a5a3',
+    borderBottomRightRadius: 2,
+  },
+  chatBubbleAssistant: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#1f2933',
+    borderBottomLeftRadius: 2,
+  },
+  chatBubbleText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  chatInputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 8,
+  },
+  chatInput: {
+    flex: 1,
+    maxHeight: 80,
+    fontSize: 13,
+  },
+  chatSendButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatSendText: {
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

@@ -12,7 +12,7 @@ import Fonts from '../constants/Fonts';
 import { addToHistory, getHistory, type SearchHistoryItem } from '../storage/searchHistory';
 import { useAppTheme } from '../theme/ThemeContext';
 import Colors from '../constants/Colors';
-import { useTranslation } from 'react-i18next'; // 🔹
+import { useTranslation } from 'react-i18next';
 
 function isValidUrl(url: string) {
   try {
@@ -88,6 +88,7 @@ export default function HomeScreen() {
   const cheapest = sorted[0];
 
   return (
+    
     <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]}>
       <View style={[s.container, { backgroundColor: colors.background }]}>
 
