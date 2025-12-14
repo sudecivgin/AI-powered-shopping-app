@@ -7,4 +7,6 @@ export type BackendProduct = {
   currency?: string;
   imageUrl?: string;
   scrapedDate?: string;
+  name?: string;
+
 };

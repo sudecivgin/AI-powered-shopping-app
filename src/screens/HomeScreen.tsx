@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TextInput, FlatList,
   ActivityIndicator, StyleSheet, Keyboard,
@@ -31,6 +31,7 @@ function formatPrice(n?: number, currency?: string) {
 export default function HomeScreen() {
   const { colors } = useAppTheme();
   const { t } = useTranslation(); // 🔹
+  const inFlightRef = useRef(false);
 
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,42 +51,66 @@ export default function HomeScreen() {
     () => [...products].sort((a, b) => (a.price ?? 0) - (b.price ?? 0)),
     [products]
   );
+const cheapest = sorted[0];
+const onPickHistory = (value: string) => {
+  setUrl(value);
+  setShowSuggestions(false);
+};
 
-  const onAnalyze = async () => {
-    setError('');
-    const u = url.trim();
-    if (!u) { setError(t('home.errors.emptyUrl')); return; }
-    if (!isValidUrl(u)) { setError(t('home.errors.invalidUrl')); return; }
+ const onAnalyze = async () => {
+  if (inFlightRef.current) return;   // 🔒 çift tetiklemeyi engelle
+  inFlightRef.current = true;
 
-    setLoading(true);
-    Keyboard.dismiss();
+  setError('');
+  const u = url.trim();
 
-    try {
-      const data = await fetchScrapedProducts(u);
-      setProducts(data);
+  // ✅ TAM URL değilse çık
+  if (!u.startsWith('http')) {
+    setError('Tam Trendyol linkini yapıştırmalısın (https://...)');
+    inFlightRef.current = false;
+    return;
+  }
 
-      if (!Array.isArray(data) || data.length === 0) {
-        setError(t('home.errors.noResults'));
-        return;
-      }
+  if (!u) {
+    setError(t('home.errors.emptyUrl'));
+    inFlightRef.current = false;
+    return;
+  }
 
-      await addToHistory(u);
-      const list = await getHistory();
-      setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
-    } catch {
-      setError(t('home.errors.requestFailed'));
-    } finally {
-      setLoading(false);
-      setShowSuggestions(false);
+  if (!isValidUrl(u)) {
+    setError(t('home.errors.invalidUrl'));
+    inFlightRef.current = false;
+    return;
+  }
+
+  setLoading(true);
+  Keyboard.dismiss();
+
+  try {
+    const data = await fetchScrapedProducts(u);
+    setProducts(data);
+
+    if (!Array.isArray(data) || data.length === 0) {
+      setError(t('home.errors.noResults'));
+      return;
     }
-  };
 
-  const onPickHistory = (value: string) => {
-    setUrl(value);
+    await addToHistory(u);
+    const list = await getHistory();
+    setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
+  } catch (e: any) {
+    // ✅ İstediğin debug loglar
+    console.log('❌ REQUEST FAILED:', e?.message);
+    console.log('❌ STATUS:', e?.response?.status);
+    console.log('❌ DATA:', e?.response?.data);
+
+    setError(t('home.errors.requestFailed'));
+  } finally {
+    setLoading(false);
     setShowSuggestions(false);
-  };
-
-  const cheapest = sorted[0];
+    inFlightRef.current = false;     // 🔓 kilidi aç
+  }
+};
 
   return (
     
@@ -111,7 +136,9 @@ export default function HomeScreen() {
             keyboardType="url"
             returnKeyType="search"
             onFocus={() => setShowSuggestions(true)}
-            onSubmitEditing={onAnalyze}
+             onSubmitEditing={loading ? undefined : onAnalyze}
+             
+
           />
         </View>
 
@@ -123,7 +150,8 @@ export default function HomeScreen() {
             ]}
           >
             {history.map(it => (
-              <TouchableOpacity key={it.id} onPress={() => onPickHistory(it.value)}>
+              
+  <TouchableOpacity key={it.id} disabled={loading} onPress={() => onPickHistory(it.value)}>
                 <Text style={[s.suggestText, { color: colors.text }]}>
                   {it.value}
                 </Text>
@@ -149,6 +177,7 @@ export default function HomeScreen() {
             {formatPrice(cheapest?.price, cheapest?.currency)}
           </Text>
         )}
+        
 
         {!loading && !error && (
           <FlatList

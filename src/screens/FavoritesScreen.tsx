@@ -5,6 +5,7 @@ import React, {
   useState,
   useRef,
 } from 'react';
+
 import {
   View,
   FlatList,
@@ -19,7 +20,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { api } from '../lib/api';
 
@@ -83,10 +87,8 @@ export default function FavoritesScreen() {
     [favorites, selected],
   );
 
-  const onCompare = async () => {
+const onCompare = async () => {
     if (!canCompare || submitting) return;
-
-    let success = false;
 
     try {
       setSubmitting(true);
@@ -116,23 +118,18 @@ export default function FavoritesScreen() {
         // Cloud LLM – URL listesiyle
         resp = await compareProducts(urls);
       }
-
+      if ((resp as any)?.data?.detail || (resp as any)?.detail) {
+        throw new Error((resp as any)?.data?.detail || (resp as any)?.detail);
+      }
+      
       setResult(resp);
-      success = true;
+            setTimeout(() => setShowCompare(true), 100);
     } catch (e: any) {
-      Alert.alert(
-        t('common.error'),
-        e?.message ?? t('favorites.compareError'),
-      );
+      Alert.alert(t('common.error'), e?.message ?? t('favorites.compareError'));
     } finally {
       setSubmitting(false);
-      // 🔹 Yükleme bitti, sonuç başarılıysa şimdi modalı aç
-      if (success) {
-        setShowCompare(true);
-      }
     }
   };
-
   return (
     <SafeAreaView
       style={[s.safe, { backgroundColor: colors.background }]}
@@ -159,6 +156,7 @@ export default function FavoritesScreen() {
                   ? t('favorites.selectedCount', { count: selected.size })
                   : t('favorites.title')}
               </Text>
+
               {selectionMode && (
                 <TouchableOpacity
                   onPress={() => setSelected(new Set())}
@@ -170,6 +168,7 @@ export default function FavoritesScreen() {
                 </TouchableOpacity>
               )}
             </View>
+
             {empty && (
               <Text style={[s.muted, { color: colors.text }]}>
                 {t('favorites.emptyText')}
@@ -196,10 +195,7 @@ export default function FavoritesScreen() {
           <Text
             style={[
               s.fabCount,
-              {
-                backgroundColor: colors.background,
-                color: colors.text,
-              },
+              { backgroundColor: colors.background, color: colors.text },
             ]}
           >
             {selected.size}
@@ -223,7 +219,7 @@ export default function FavoritesScreen() {
         visible={showCompare}
         items={chosen}
         result={result}
-        loading={false} // Compare bittiğinde modal açıldığı için burada loading kullanmıyoruz
+        loading={false}
         onClose={() => setShowCompare(false)}
       />
     </SafeAreaView>
@@ -260,28 +256,20 @@ function safeParseLLM(text?: string): any | null {
   }
 }
 
-function normalizeLLMResult(
-  result: CompareResponse | null,
-): CompareResponse | null {
+function normalizeLLMResult(result: CompareResponse | null): CompareResponse | null {
   if (!result) return null;
 
-  // Eski davranışı koru: products / comparison varsa direkt kullan
   if (result.products || result.comparison) return result;
 
   const parsed = safeParseLLM(result.raw_text);
   if (!parsed) return result;
 
   const root: any = (parsed as any).response ?? parsed;
-
   const products = Array.isArray(root.products) ? root.products : undefined;
   const comparison = root.comparison ?? undefined;
 
   if (products || comparison) {
-    return {
-      products,
-      comparison,
-      raw_text: undefined,
-    };
+    return { products, comparison, raw_text: undefined };
   }
 
   return result;
@@ -305,11 +293,7 @@ function pickComparisonText(r: CompareResponse | null): string | null {
     return t.length ? t : null;
   }
 
-  if (
-    anyComp &&
-    typeof anyComp === 'object' &&
-    typeof anyComp.summary === 'string'
-  ) {
+  if (anyComp && typeof anyComp === 'object' && typeof anyComp.summary === 'string') {
     const t = stripCodeFences(anyComp.summary);
     return t.length ? t : null;
   }
@@ -325,20 +309,20 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   if (!items || items.length !== 2) return null;
 
   const [a, b] = items;
+  const aName = a.productName ?? 'Ürün A';
+  const bName = b.productName ?? 'Ürün B';
+
   const aPrice = parsePriceLike(a.price as any);
   const bPrice = parsePriceLike(b.price as any);
   const aCur = mapCurrency(a.currency);
   const bCur = mapCurrency(b.currency);
 
   if (aPrice == null || bPrice == null) {
-    return `${a.productName} ve ${b.productName} için fiyat bilgisi eksik olduğu için net bir kıyas yapılamıyor.`;
+    return `${aName} ve ${bName} için fiyat bilgisi eksik olduğu için net bir kıyas yapılamıyor.`;
   }
 
   if (aCur !== bCur) {
-    return `${a.productName} (${formatPrice(
-      aPrice,
-      aCur,
-    )}) ve ${b.productName} (${formatPrice(
+    return `${aName} (${formatPrice(aPrice, aCur)}) ve ${bName} (${formatPrice(
       bPrice,
       bCur,
     )}) farklı para biriminde listelenmiş. Doğrudan kıyas yapmak doğru olmayabilir.`;
@@ -348,24 +332,18 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   const diff = Math.abs(aPrice - bPrice);
   const pct = (diff / Math.min(aPrice, bPrice)) * 100;
 
-  const cheaperName = cheaperIsA ? a.productName : b.productName;
-  const expensiveName = cheaperIsA ? b.productName : a.productName;
+  const cheaperName = cheaperIsA ? aName : bName;
+  const expensiveName = cheaperIsA ? bName : aName;
   const cheaperPrice = cheaperIsA ? aPrice : bPrice;
 
   const lines: string[] = [
-    `• ${cheaperName} ${formatPrice(
-      cheaperPrice,
-      aCur,
-    )} ile ${expensiveName}’dan daha ucuz.`,
+    `• ${cheaperName} ${formatPrice(cheaperPrice, aCur)} ile ${expensiveName}’dan daha ucuz.`,
     `• Fiyat farkı: ${formatPrice(diff, aCur)} (~%${pct.toFixed(1)}).`,
     `• Platformlar: ${a.platformName || '—'} vs ${b.platformName || '—'}.`,
-  ];
-
-  lines.push(
     `• Ürün bağlantıları:`,
-    `   - ${a.productName}: ${a.productUrl}`,
-    `   - ${b.productName}: ${b.productUrl}`,
-  );
+    `   - ${aName}: ${a.productUrl}`,
+    `   - ${bName}: ${b.productUrl}`,
+  ];
 
   return lines.join('\n');
 }
@@ -456,13 +434,7 @@ function ChatModal({
       setMessages(prev => {
         if (prev.length > 0) return prev;
         if (!summaryText) return prev;
-        return [
-          {
-            id: 'summary',
-            role: 'assistant',
-            text: summaryText,
-          },
-        ];
+        return [{ id: 'summary', role: 'assistant', text: summaryText }];
       });
     } else {
       setMessages([]);
@@ -472,9 +444,7 @@ function ChatModal({
   }, [visible, summaryText]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollToEnd({ animated: true });
-    }
+    scrollRef.current?.scrollToEnd({ animated: true });
   }, [messages]);
 
   const handleSend = async () => {
@@ -486,19 +456,20 @@ function ChatModal({
       role: 'user',
       text: trimmed,
     };
+
     setMessages(prev => [...prev, userMessage]);
     setInput('');
 
-    // sessionId yoksa bilgilendir
     if (!sessionId) {
-      const fallback: ChatMessage = {
-        id: `${Date.now().toString()}-no-session`,
-        role: 'assistant',
-        text:
-          'Şu an sohbet oturumu için sessionId alınamadı. ' +
-          'Karşılaştırma endpointi sessionId döndüğünde bu alan tam çalışacak.',
-      };
-      setMessages(prev => [...prev, fallback]);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `${Date.now()}-no-session`,
+          role: 'assistant',
+          text:
+            'Sohbet oturumu başlatılamadı (sessionId yok). Karşılaştırma sonrası tekrar deneyin.',
+        },
+      ]);
       return;
     }
 
@@ -511,58 +482,55 @@ function ChatModal({
       });
 
       const data = resp.data;
-      const assistantText =
-        data?.answer ??
-        data?.message ??
-        (typeof data === 'string' ? data : JSON.stringify(data));
 
-      const assistantMessage: ChatMessage = {
-        id: `${Date.now().toString()}-ai`,
-        role: 'assistant',
-        text: assistantText,
-      };
+      let assistantText: string | null = null;
 
-      setMessages(prev => [...prev, assistantMessage]);
+      if (typeof data?.response === 'string') {
+        try {
+          const parsed = JSON.parse(data.response);
+          assistantText = parsed?.reply ?? data.response;
+        } catch {
+          assistantText = data.response;
+        }
+      }
+
+      if (!assistantText && typeof data === 'object') {
+        assistantText = data.reply ?? data.answer ?? data.message ?? JSON.stringify(data);
+      }
+
+      if (!assistantText) assistantText = 'AI yanıtı alınamadı.';
+
+      setMessages(prev => [
+        ...prev,
+        { id: `${Date.now()}-ai`, role: 'assistant', text: assistantText },
+      ]);
     } catch (error: any) {
-      const errMsg =
-        error?.response?.data?.message ??
-        error?.message ??
-        'Sohbet isteği gönderilirken bir hata oluştu.';
-
-      const assistantMessage: ChatMessage = {
-        id: `${Date.now().toString()}-error`,
-        role: 'assistant',
-        text: errMsg,
-      };
-
-      setMessages(prev => [...prev, assistantMessage]);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `${Date.now()}-error`,
+          role: 'assistant',
+          text:
+            error?.response?.data?.message ??
+            error?.message ??
+            'Sohbet isteği gönderilirken hata oluştu.',
+        },
+      ]);
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={cs.chatBackdrop}>
-        <View
-          style={[
-            cs.chatSheet,
-            { backgroundColor: colors.card },
-          ]}
-        >
+        <View style={[cs.chatSheet, { backgroundColor: colors.card }]}>
           <View style={cs.chatHeader}>
             <Text style={[cs.chatTitle, { color: colors.text }]}>
               {t('favorites.aiChatTitle', 'LLM Chat')}
             </Text>
             <TouchableOpacity onPress={onClose}>
-              <Text style={[cs.close, { color: colors.primary }]}>
-                {t('common.close')}
-              </Text>
+              <Text style={[cs.close, { color: colors.primary }]}>{t('common.close')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -571,26 +539,20 @@ function ChatModal({
             style={cs.chatScroll}
             contentContainerStyle={cs.chatScrollContent}
             keyboardShouldPersistTaps="handled"
+            overScrollMode="never"
           >
             {messages.map(m => (
               <View
                 key={m.id}
                 style={[
                   cs.chatBubble,
-                  m.role === 'user'
-                    ? cs.chatBubbleUser
-                    : cs.chatBubbleAssistant,
+                  m.role === 'user' ? cs.chatBubbleUser : cs.chatBubbleAssistant,
                 ]}
               >
                 <Text
                   style={[
                     cs.chatBubbleText,
-                    {
-                      color:
-                        m.role === 'user'
-                          ? colors.background
-                          : colors.text,
-                    },
+                    { color: m.role === 'user' ? colors.background : colors.text },
                   ]}
                 >
                   {m.text}
@@ -599,21 +561,10 @@ function ChatModal({
             ))}
           </ScrollView>
 
-          <View
-            style={[
-              cs.chatInputRow,
-              { borderColor: colors.card },
-            ]}
-          >
+          <View style={[cs.chatInputRow, { borderColor: colors.card }]}>
             <TextInput
-              style={[
-                cs.chatInput,
-                { color: colors.text },
-              ]}
-              placeholder={t(
-                'favorites.aiChatPlaceholder',
-                'Sorunu buraya yaz...',
-              )}
+              style={[cs.chatInput, { color: colors.text }]}
+              placeholder={t('favorites.aiChatPlaceholder', 'Sorunu buraya yaz...')}
               placeholderTextColor="#6b7280"
               value={input}
               onChangeText={setInput}
@@ -630,12 +581,7 @@ function ChatModal({
               disabled={!input.trim() || sending}
               onPress={handleSend}
             >
-              <Text
-                style={[
-                  cs.chatSendText,
-                  { color: colors.background },
-                ]}
-              >
+              <Text style={[cs.chatSendText, { color: colors.background }]}>
                 {sending ? '…' : '➤'}
               </Text>
             </TouchableOpacity>
@@ -646,6 +592,10 @@ function ChatModal({
   );
 }
 
+
+/* ===========================
+ *  COMPARE MODAL  (ESKİ LLM ÖZETİ GERİ GELDİ)
+ * =========================== */
 /* ===========================
  *  COMPARE MODAL
  * =========================== */
@@ -663,15 +613,14 @@ function CompareModal({
   loading: boolean;
   onClose: () => void;
 }) {
-  const norm = normalizeLLMResult(result);
-  const sessionId =
-    (norm as any)?.sessionId ??
-    (result as any)?.sessionId ??
-    null;
-
+  const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
   const { t } = useTranslation();
+
   const [showChat, setShowChat] = useState(false);
+
+  const norm = normalizeLLMResult(result);
+  const sessionId = (norm as any)?.sessionId ?? (result as any)?.sessionId ?? null;
 
   const comparisonText = useMemo(() => {
     const localText = buildLocalComparisonText(items);
@@ -682,17 +631,15 @@ function CompareModal({
 
   return (
     <>
-      <Modal
-        visible={visible}
-        animationType="slide"
-        transparent
-        onRequestClose={onClose}
-      >
+      <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
         <View style={[cs.backdrop, { backgroundColor: '#0009' }]}>
           <View
             style={[
               cs.sheet,
-              { backgroundColor: colors.card },
+              {
+                backgroundColor: colors.card,
+                paddingBottom: 12 + insets.bottom,
+              },
             ]}
           >
             <View style={cs.sheetHeader}>
@@ -702,27 +649,24 @@ function CompareModal({
                   : t('favorites.modalTitle', { count: items.length })}
               </Text>
               <TouchableOpacity onPress={onClose}>
-                <Text style={[cs.close, { color: colors.primary }]}>
-                  {t('common.close')}
-                </Text>
+                <Text style={[cs.close, { color: colors.primary }]}>{t('common.close')}</Text>
               </TouchableOpacity>
             </View>
 
+            {/* ✅ Ana kaydırılabilir içerik */}
             <ScrollView
               style={cs.vScroll}
               contentContainerStyle={cs.vScrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator={true}
               nestedScrollEnabled
-              overScrollMode="always"
             >
-              {/* Seçili ürün kartları */}
+              {/* Ürün kartları (yatay kaydırma) */}
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={cs.cards}
                 nestedScrollEnabled
-                overScrollMode="always"
+                overScrollMode="never"
               >
                 {items.map(item => (
                   <View
@@ -735,33 +679,15 @@ function CompareModal({
                       },
                     ]}
                   >
-                    {!!item.imageUrl && (
-                      <Image
-                        source={{ uri: item.imageUrl }}
-                        style={cs.img}
-                      />
-                    )}
-                    <Text
-                      numberOfLines={2}
-                      style={[cs.name, { color: colors.text }]}
-                    >
+                    {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={cs.img} />}
+                    <Text numberOfLines={2} style={[cs.name, { color: colors.text }]}>
                       {item.productName}
                     </Text>
-                    <Text
-                      style={[
-                        cs.price,
-                        { color: colors.primary },
-                      ]}
-                    >
+                    <Text style={[cs.price, { color: colors.primary }]}>
                       {formatPrice(item.price, item.currency)}
                     </Text>
                     {!!item.platformName && (
-                      <Text
-                        style={[
-                          cs.platform,
-                          { color: colors.text },
-                        ]}
-                      >
+                      <Text style={[cs.platform, { color: colors.text }]}>
                         {item.platformName}
                       </Text>
                     )}
@@ -769,167 +695,95 @@ function CompareModal({
                 ))}
               </ScrollView>
 
-              <View
-                style={[
-                  cs.hr,
-                  { backgroundColor: colors.card },
-                ]}
-              />
+              <View style={[cs.hr, { backgroundColor: colors.card }]} />
 
-              {/* AI highlights + LLM özeti (eski davranışı koruyoruz) */}
+              {/* ✅ AI Highlights bölümü - başlık ile kart arası boşluk azaltıldı */}
               {norm && (
-                <View style={{ gap: 12 }}>
-                  {Array.isArray(norm.products) &&
-                    norm.products.length > 0 && (
-                      <View style={{ gap: 12 }}>
-                        <Text
+                <View style={{ gap: 8 }}> {/* gap: 12 -> 8 */}
+                  {Array.isArray(norm.products) && norm.products.length > 0 && (
+                    <View style={{ gap: 8 }}> {/* gap: 12 -> 8 */}
+                      <Text style={[cs.blockTitle, { color: colors.text, marginBottom: 4 }]}>
+                        {t('favorites.aiHighlights')}
+                      </Text>
+
+                      {norm.products.map((p: any, i: number) => (
+                        <View
+                          key={i}
                           style={[
-                            cs.blockTitle,
-                            { color: colors.text },
+                            cs.aiCard,
+                            {
+                              backgroundColor: colors.background,
+                              borderColor: colors.card,
+                              marginBottom: 8, // Kartlar arası boşluk
+                            },
                           ]}
                         >
-                          {t('favorites.aiHighlights')}
-                        </Text>
-                        {norm.products.map((p: any, i: number) => (
-                          <View
-                            key={i}
-                            style={[
-                              cs.aiCard,
-                              {
-                                backgroundColor: colors.background,
-                                borderColor: colors.card,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                cs.aiName,
-                                { color: colors.text },
-                              ]}
-                            >
-                              {p.name ?? `Product ${i + 1}`}
+                          <Text style={[cs.aiName, { color: colors.text }]}>
+                            {p.name ?? `Product ${i + 1}`}
+                          </Text>
+
+                          {!!p.price && (
+                            <Text style={[cs.aiLine, { color: colors.text }]}>
+                              Price:{' '}
+                              <Text style={[cs.aiValue, { color: colors.primary }]}>
+                                {formatPrice(p.price, p.currency)}
+                              </Text>
                             </Text>
-                            {!!p.price && (
-                              <Text
-                                style={[
-                                  cs.aiLine,
-                                  { color: colors.text },
-                                ]}
-                              >
-                                Price:{' '}
-                                <Text
-                                  style={[
-                                    cs.aiValue,
-                                    { color: colors.primary },
-                                  ]}
-                                >
-                                  {formatPrice(
-                                    p.price,
-                                    p.currency,
-                                  )}
-                                </Text>
+                          )}
+
+                          {!!p.rating && (
+                            <Text style={[cs.aiLine, { color: colors.text }]}>
+                              Rating:{' '}
+                              <Text style={[cs.aiValue, { color: colors.primary }]}>
+                                {p.rating}
                               </Text>
-                            )}
-                            {!!p.rating && (
-                              <Text
-                                style={[
-                                  cs.aiLine,
-                                  { color: colors.text },
-                                ]}
-                              >
-                                Rating:{' '}
-                                <Text
-                                  style={[
-                                    cs.aiValue,
-                                    { color: colors.primary },
-                                  ]}
-                                >
-                                  {p.rating}
-                                </Text>
-                              </Text>
-                            )}
-                            {!!p.summary && (
-                              <Text
-                                style={[
-                                  cs.aiSummary,
-                                  { color: colors.text },
-                                ]}
-                              >
-                                {p.summary}
-                              </Text>
-                            )}
-                            <FeatureList f={p.features} />
-                          </View>
-                        ))}
-                      </View>
-                    )}
+                            </Text>
+                          )}
+
+                          {!!p.summary && (
+                            <Text style={[cs.aiSummary, { color: colors.text }]}>
+                              {p.summary}
+                            </Text>
+                          )}
+
+                          <FeatureList f={p.features} />
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </View>
               )}
 
-              {/* LLM Karşılaştırma Özeti (sadece text) */}
-              {comparisonText &&
-                (() => {
-                  const lines = comparisonText
-                    .split('\n')
-                    .filter(l => l.trim().length > 0);
-
-                  return (
-                    <View
-                      style={[
-                        cs.aiCard,
-                        {
-                          backgroundColor: colors.background,
-                          borderColor: colors.card,
-                          marginTop: 12,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          cs.blockTitle,
-                          {
-                            color: colors.text,
-                            marginBottom: 4,
-                          },
-                        ]}
-                      >
-                        {t(
-                          'favorites.aiComparisonTitle',
-                          'LLM Karşılaştırma Özeti',
-                        )}
-                      </Text>
-
-                      {lines.map((line, idx) => (
-                        <Text
-                          key={idx}
-                          style={[
-                            cs.aiSummary,
-                            { color: colors.text },
-                          ]}
-                        >
-                          {line}
-                        </Text>
-                      ))}
-                    </View>
-                  );
-                })()}
+              {/* Karşılaştırma metni */}
+              {comparisonText && (
+                <>
+                  <Text style={[cs.blockTitle, { color: colors.text, marginTop: 8 }]}>
+                    {t('favorites.comparisonSummary')}
+                  </Text>
+                  <View style={[cs.aiCard, { backgroundColor: colors.background }]}>
+                    <Text style={{ color: colors.text, fontSize: 13 }}>
+                      {comparisonText}
+                    </Text>
+                  </View>
+                </>
+              )}
             </ScrollView>
 
-            {/* 🔹 MODALIN ALTINDA ORTA CHAT BUTONU */}
+            {/* ✅ Chat butonu */}
             <TouchableOpacity
               style={[
-                cs.chatButton,
-                { backgroundColor: colors.primary },
+                cs.chatFab,
+                {
+                  backgroundColor: colors.primary,
+                  bottom: 12 + insets.bottom,
+                },
               ]}
               onPress={() => setShowChat(true)}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Image
                 source={chatIcon}
-                style={[
-                  cs.chatButtonIcon,
-                  { tintColor: colors.background },
-                ]}
+                style={[cs.chatFabIcon, { tintColor: colors.background }]}
                 resizeMode="contain"
               />
             </TouchableOpacity>
@@ -974,10 +828,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
   },
-  cancelText: {
-    fontSize: 14,
-    fontFamily: Fonts.semiBold,
-  },
+  cancelText: { fontSize: 14, fontFamily: Fonts.semiBold },
   list: { paddingBottom: 96, paddingHorizontal: 16 },
   muted: {
     color: '#9aa0a6',
@@ -1008,7 +859,6 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  // 🔹 Ana ekran overlay
   loadingOverlay: {
     position: 'absolute',
     left: 0,
@@ -1027,10 +877,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  loadingText: {
-    fontFamily: Fonts.semiBold,
-    fontSize: 13,
-  },
+  loadingText: { fontFamily: Fonts.semiBold, fontSize: 13 },
 });
 
 const cs = StyleSheet.create({
@@ -1040,11 +887,11 @@ const cs = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0f141d',
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     padding: 16,
-    maxHeight: '85%',
+    overflow: 'hidden',
+      height: '92%',  
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -1052,88 +899,50 @@ const cs = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-  sheetTitle: {
-    color: '#fff',
-    fontFamily: Fonts.semiBold,
-    fontSize: 18,
-  },
-  close: {
-    color: '#14a5a3',
-    fontFamily: Fonts.semiBold,
-    fontSize: 14,
-  },
-  vScroll: { maxHeight: '85%' },
+  sheetTitle: { fontFamily: Fonts.semiBold, fontSize: 18 },
+  close: { fontFamily: Fonts.semiBold, fontSize: 14 },
+
+  vScroll: { flex: 1 },
   vScrollContent: { paddingBottom: 16 },
+
   cards: { gap: 12, paddingVertical: 6 },
   card: {
-    width: 170,
+    width: 150,
     backgroundColor: '#151a23',
     borderWidth: 4,
     borderColor: '#232a35',
     borderRadius: 12,
     padding: 10,
+    height:200,
   },
   img: {
     width: '100%',
     height: 90,
     borderRadius: 8,
     backgroundColor: '#1e2430',
-    marginBottom: 8,
   },
-  name: {
-    color: '#e8eaed',
-    fontFamily: Fonts.semiBold,
-    fontSize: 13,
-    marginBottom: 6,
-  },
-  price: {
-    color: '#fff',
-    fontFamily: Fonts.semiBold,
-    fontSize: 14,
-    marginBottom: 2,
-  },
-  platform: {
-    color: '#8aa4ff',
-    fontFamily: Fonts.semiBold,
-    fontSize: 12,
-  },
-  hr: {
-    height: 1,
-    backgroundColor: '#1d2531',
-    marginVertical: 12,
-    opacity: 0.6,
-  },
-  blockTitle: {
-    color: '#e8eaed',
-    fontFamily: Fonts.semiBold,
-    fontSize: 14,
-    marginBottom: 6,
-  },
+  name: { fontFamily: Fonts.semiBold, fontSize: 13, },
+  price: { fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 2 },
+  platform: { fontFamily: Fonts.semiBold, fontSize: 12 },
+
+  hr: { height: 1, marginVertical: 12, opacity: 0.6 },
+
+  blockTitle: { fontFamily: Fonts.semiBold, fontSize: 14,marginBottom: 4, },
+
   aiCard: {
     padding: 12,
-    backgroundColor: '#151a23',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#232a35',
   },
-  aiName: {
-    color: '#fff',
-    fontFamily: Fonts.semiBold,
-    fontSize: 15,
-    marginBottom: 6,
-  },
-  aiLine: { color: '#cbd5e1', marginBottom: 4 },
-  aiValue: { color: '#d1d5db' },
-  aiSummary: {
-    color: '#cbd5e1',
-    marginTop: 4,
-    marginBottom: 2,
-  },
+  aiName: { fontFamily: Fonts.semiBold, fontSize: 15, },
+  aiLine: { marginBottom: 4 },
+  aiValue: {},
+  aiSummary: { marginTop: 4, marginBottom: 2 },
   featureItem: { color: '#9aa0a6', marginBottom: 2 },
 
-  // 🔹 Chat butonu (modal altında, ortada)
-  chatButton: {
-    marginTop: 12,
+  // chat fab
+  chatFab: {
+    position: 'absolute',
     alignSelf: 'center',
     paddingHorizontal: 18,
     paddingVertical: 10,
@@ -1141,17 +950,11 @@ const cs = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    elevation: 7,
   },
-  chatButtonIcon: {
-    width: 18,
-    height: 18,
-  },
-  chatButtonText: {
-    fontFamily: Fonts.semiBold,
-    fontSize: 13,
-  },
+  chatFabIcon: { width: 18, height: 18 },
 
-  // 🔹 Chat modal stilleri
+  // Chat modal
   chatBackdrop: {
     flex: 1,
     backgroundColor: '#000a',
@@ -1164,6 +967,7 @@ const cs = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
     maxHeight: '90%',
+    overflow: 'hidden',
   },
   chatHeader: {
     flexDirection: 'row',
@@ -1171,20 +975,9 @@ const cs = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  chatTitle: {
-    fontFamily: Fonts.semiBold,
-    fontSize: 16,
-  },
-  chatScroll: {
-    flexGrow: 0,
-    maxHeight: '70%',
-    marginTop: 4,
-    marginBottom: 8,
-  },
-  chatScrollContent: {
-    paddingVertical: 4,
-    paddingBottom: 16,
-  },
+  chatTitle: { fontFamily: Fonts.semiBold, fontSize: 16 },
+  chatScroll: { flexGrow: 0, maxHeight: '70%', marginTop: 4, marginBottom: 8 },
+  chatScrollContent: { paddingVertical: 4, paddingBottom: 16 },
   chatBubble: {
     maxWidth: '80%',
     paddingHorizontal: 10,
@@ -1201,10 +994,7 @@ const cs = StyleSheet.create({
     backgroundColor: '#1f2933',
     borderBottomLeftRadius: 2,
   },
-  chatBubbleText: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
+  chatBubbleText: { fontSize: 13, lineHeight: 18 },
   chatInputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -1214,11 +1004,7 @@ const cs = StyleSheet.create({
     paddingVertical: 6,
     gap: 8,
   },
-  chatInput: {
-    flex: 1,
-    maxHeight: 80,
-    fontSize: 13,
-  },
+  chatInput: { flex: 1, maxHeight: 80, fontSize: 13 },
   chatSendButton: {
     width: 32,
     height: 32,
@@ -1226,8 +1012,5 @@ const cs = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chatSendText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  chatSendText: { fontSize: 16, fontWeight: '700' },
 });

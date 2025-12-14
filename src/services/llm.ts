@@ -44,8 +44,10 @@ export type ComparedProduct = {
 };
 
 export type CompareResponse = {
+  sessionId?: string;
+  durationMs?: number;
   products?: ComparedProduct[];
-  comparison?: Record<string, any>;
+  comparison?: Record<string, any> | string;
   raw_text?: string;
 };
 
@@ -117,28 +119,37 @@ export async function compareProducts(urls: string[]): Promise<CompareResponse> 
 
     const normalized = tryParseAny(res.data);
 
-    if (!normalized || typeof normalized !== 'object') {
-      return { raw_text: String(res.data ?? '') };
+    // ✅ wrapper unwrap: data varsa onu root kabul et
+    const root: any =
+      normalized && typeof normalized === 'object' && (normalized as any).data
+        ? (normalized as any).data
+        : normalized;
+
+    const sessionId =
+      (normalized as any)?.sessionId ?? (root as any)?.sessionId ?? undefined;
+
+    const durationMs =
+      (normalized as any)?.durationMs ?? (root as any)?.durationMs ?? undefined;
+
+    if (!root || typeof root !== 'object') {
+      return { sessionId, durationMs, raw_text: String(res.data ?? '') };
     }
 
-    const products = Array.isArray((normalized as any).products)
-      ? ((normalized as any).products as ComparedProduct[])
-      : undefined;
+    const products = Array.isArray(root.products) ? root.products : undefined;
 
     const comparison =
-      (normalized as any).comparison &&
-      typeof (normalized as any).comparison === 'object'
-        ? ((normalized as any).comparison as Record<string, any>)
-        : undefined;
+      root.comparison ?? root.comparison_text ?? root.summary ?? undefined;
 
     const raw_text =
-      typeof (normalized as any).raw_text === 'string'
-        ? ((normalized as any).raw_text as string)
-        : undefined;
+      typeof root.raw_text === 'string'
+        ? root.raw_text
+        : typeof root.text === 'string'
+          ? root.text
+          : undefined;
 
     return products || comparison || raw_text
-      ? { products, comparison, raw_text }
-      : { raw_text: JSON.stringify(normalized) };
+      ? { sessionId, durationMs, products, comparison, raw_text }
+      : { sessionId, durationMs, raw_text: JSON.stringify(root) };
   } catch (e: any) {
     console.log('CLOUD LLM ERROR ==>', e?.message ?? e);
     return {
@@ -169,30 +180,62 @@ export async function compareProductsLocal(
 
     console.log('LOCAL LLM RAW RESPONSE ==>', res.data);
 
-    const normalized = tryParseAny(res.data);
+    const normalized: any = tryParseAny(res.data);
 
-    if (!normalized || typeof normalized !== 'object') {
-      return { raw_text: String(res.data ?? '') };
+    // ✅ Backend wrapper unwrap: { sessionId, durationMs, data: {...} }
+    const root: any =
+      normalized && typeof normalized === 'object' && normalized.data
+        ? normalized.data
+        : normalized;
+
+    const sessionId: string | undefined =
+      normalized?.sessionId ?? root?.sessionId ?? undefined;
+
+    const durationMs: number | undefined =
+      normalized?.durationMs ?? root?.durationMs ?? undefined;
+
+    if (!root || typeof root !== 'object') {
+      return {
+        sessionId,
+        durationMs,
+        raw_text: String(res.data ?? ''),
+      };
     }
 
-    const resultProducts = Array.isArray((normalized as any).products)
-      ? ((normalized as any).products as ComparedProduct[])
+    const resultProducts = Array.isArray(root.products)
+      ? (root.products as ComparedProduct[])
       : undefined;
 
-    const comparison =
-      (normalized as any).comparison &&
-      typeof (normalized as any).comparison === 'object'
-        ? ((normalized as any).comparison as Record<string, any>)
-        : undefined;
+    // comparison bazen string de olabilir → UI pickComparisonText bunu okuyabiliyor
+    const comparison: any =
+      root.comparison ??
+      root.comparison_text ??
+      root.summary ??
+      root.result ??
+      undefined;
 
-    const raw_text =
-      typeof (normalized as any).raw_text === 'string'
-        ? ((normalized as any).raw_text as string)
-        : undefined;
+    const raw_text: string | undefined =
+      typeof root.raw_text === 'string'
+        ? root.raw_text
+        : typeof root.text === 'string'
+          ? root.text
+          : typeof root.response === 'string'
+            ? root.response
+            : undefined;
 
     return resultProducts || comparison || raw_text
-      ? { products: resultProducts, comparison, raw_text }
-      : { raw_text: JSON.stringify(normalized) };
+      ? {
+          sessionId,
+          durationMs,
+          products: resultProducts,
+          comparison,
+          raw_text,
+        }
+      : {
+          sessionId,
+          durationMs,
+          raw_text: JSON.stringify(root),
+        };
   } catch (e: any) {
     console.log('LOCAL LLM ERROR ==>', e?.message ?? e);
     return {

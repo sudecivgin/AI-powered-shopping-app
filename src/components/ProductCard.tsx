@@ -109,12 +109,10 @@ export default function ProductCard({ item, selectable, selected, onToggleSelect
 
       <View style={{ flex: 1 }}>
         <View style={s.header}>
-          <Text
-            numberOfLines={2}
-            style={[s.title, { color: colors.text }]}
-          >
-            {item.productName}
-          </Text>
+          <Text numberOfLines={2} style={[s.title, { color: colors.text }]}>
+  {item.name || 'Ürün'}
+</Text>
+
 
           {!selectable && (
             <TouchableOpacity

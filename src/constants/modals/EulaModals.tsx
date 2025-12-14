@@ -8,6 +8,7 @@ import {
   Pressable,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  Platform
 } from 'react-native';
 import Fonts from '../Fonts';
 import { useAppTheme } from '../../theme/ThemeContext';
@@ -57,7 +58,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent presentationStyle="overFullScreen">
       <View style={styles.backdrop}>
         <View
           style={[
@@ -143,6 +144,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
+      paddingTop: Platform.OS === 'android' ? 10 : 0,
   },
 
   card: {
