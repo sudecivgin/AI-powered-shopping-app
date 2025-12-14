@@ -390,13 +390,7 @@ export default function SettingsScreen() {
             },
           ]}
         >
-          <TouchableOpacity style={styles.row}>
-            <Text style={[styles.rowText, { color: colors.text }]}>
-              {t('settings.changePassword')}
-            </Text>
-            <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
-          </TouchableOpacity>
-
+     
           <TouchableOpacity style={styles.row}>
             <Text style={[styles.rowText, { color: colors.text }]}>
               {t('settings.privacyPolicy')}

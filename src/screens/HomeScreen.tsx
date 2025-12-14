@@ -9,10 +9,14 @@ import { fetchScrapedProducts } from '../services/scrape';
 import type { BackendProduct } from '../types/product';
 import ProductCard from '../components/ProductCard';
 import Fonts from '../constants/Fonts';
+
 import { addToHistory, getHistory, type SearchHistoryItem } from '../storage/searchHistory';
 import { useAppTheme } from '../theme/ThemeContext';
 import Colors from '../constants/Colors';
 import { useTranslation } from 'react-i18next';
+
+// ✅ EKLE: toast/popup
+import { showMessage } from 'react-native-flash-message';
 
 function isValidUrl(url: string) {
   try {
@@ -30,7 +34,7 @@ function formatPrice(n?: number, currency?: string) {
 
 export default function HomeScreen() {
   const { colors } = useAppTheme();
-  const { t } = useTranslation(); // 🔹
+  const { t } = useTranslation();
   const inFlightRef = useRef(false);
 
   const [url, setUrl] = useState('');
@@ -51,69 +55,92 @@ export default function HomeScreen() {
     () => [...products].sort((a, b) => (a.price ?? 0) - (b.price ?? 0)),
     [products]
   );
-const cheapest = sorted[0];
-const onPickHistory = (value: string) => {
-  setUrl(value);
-  setShowSuggestions(false);
-};
+  const cheapest = sorted[0];
 
- const onAnalyze = async () => {
-  if (inFlightRef.current) return;   // 🔒 çift tetiklemeyi engelle
-  inFlightRef.current = true;
+  const onPickHistory = (value: string) => {
+    setUrl(value);
+    setShowSuggestions(false);
+  };
 
-  setError('');
-  const u = url.trim();
+  const onAnalyze = async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
 
-  // ✅ TAM URL değilse çık
-  if (!u.startsWith('http')) {
-    setError('Tam Trendyol linkini yapıştırmalısın (https://...)');
-    inFlightRef.current = false;
-    return;
-  }
+    setError('');
+    const u = url.trim();
 
-  if (!u) {
-    setError(t('home.errors.emptyUrl'));
-    inFlightRef.current = false;
-    return;
-  }
-
-  if (!isValidUrl(u)) {
-    setError(t('home.errors.invalidUrl'));
-    inFlightRef.current = false;
-    return;
-  }
-
-  setLoading(true);
-  Keyboard.dismiss();
-
-  try {
-    const data = await fetchScrapedProducts(u);
-    setProducts(data);
-
-    if (!Array.isArray(data) || data.length === 0) {
-      setError(t('home.errors.noResults'));
+    if (!u.startsWith('http')) {
+      setError('Tam Trendyol linkini yapıştırmalısın (https://...)');
+      inFlightRef.current = false;
       return;
     }
 
-    await addToHistory(u);
-    const list = await getHistory();
-    setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
-  } catch (e: any) {
-    // ✅ İstediğin debug loglar
-    console.log('❌ REQUEST FAILED:', e?.message);
-    console.log('❌ STATUS:', e?.response?.status);
-    console.log('❌ DATA:', e?.response?.data);
+    if (!u) {
+      setError(t('home.errors.emptyUrl'));
+      inFlightRef.current = false;
+      return;
+    }
 
-    setError(t('home.errors.requestFailed'));
-  } finally {
-    setLoading(false);
-    setShowSuggestions(false);
-    inFlightRef.current = false;     // 🔓 kilidi aç
-  }
-};
+    if (!isValidUrl(u)) {
+      setError(t('home.errors.invalidUrl'));
+      inFlightRef.current = false;
+      return;
+    }
+
+    setLoading(true);
+    Keyboard.dismiss();
+
+    try {
+      const data = await fetchScrapedProducts(u);
+      setProducts(data);
+
+      if (!Array.isArray(data) || data.length === 0) {
+        setError(t('home.errors.noResults'));
+        return;
+      }
+showMessage({
+  message: t('notifications.analysisDoneTitle'),
+  description: t('notifications.analysisDoneDesc', { count: data.length }),
+  type: 'success',
+  duration: 3600,
+  floating: true,
+  icon: 'success',
+  titleStyle: { fontFamily: Fonts.bold, fontSize: RFValue(13) },
+  textStyle: { fontFamily: Fonts.semiBold, fontSize: RFValue(12) },
+  style: {
+    borderRadius: 16,
+    marginTop: 10,
+    marginHorizontal: 12,
+    paddingVertical: 12,
+  },
+});
+
+
+      await addToHistory(u);
+      const list = await getHistory();
+      setHistory([...list].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
+    } catch (e: any) {
+      console.log('❌ REQUEST FAILED:', e?.message);
+      console.log('❌ STATUS:', e?.response?.status);
+      console.log('❌ DATA:', e?.response?.data);
+
+      setError(t('home.errors.requestFailed'));
+
+      // ✅ DOĞRU YER: hata olduğunda
+      showMessage({
+        message: 'İnceleme başarısız ❌',
+        description: 'Bağlantı veya URL kaynaklı bir sorun olabilir.',
+        type: 'danger',
+        duration: 2500,
+      });
+    } finally {
+      setLoading(false);
+      setShowSuggestions(false);
+      inFlightRef.current = false;
+    }
+  };
 
   return (
-    
     <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]}>
       <View style={[s.container, { backgroundColor: colors.background }]}>
 
@@ -136,25 +163,15 @@ const onPickHistory = (value: string) => {
             keyboardType="url"
             returnKeyType="search"
             onFocus={() => setShowSuggestions(true)}
-             onSubmitEditing={loading ? undefined : onAnalyze}
-             
-
+            onSubmitEditing={loading ? undefined : onAnalyze}
           />
         </View>
 
         {showSuggestions && history.length > 0 && (
-          <View
-            style={[
-              s.suggestBox,
-              { backgroundColor: colors.card, borderColor: colors.card },
-            ]}
-          >
+          <View style={[s.suggestBox, { backgroundColor: colors.card, borderColor: colors.card }]}>
             {history.map(it => (
-              
-  <TouchableOpacity key={it.id} disabled={loading} onPress={() => onPickHistory(it.value)}>
-                <Text style={[s.suggestText, { color: colors.text }]}>
-                  {it.value}
-                </Text>
+              <TouchableOpacity key={it.id} disabled={loading} onPress={() => onPickHistory(it.value)}>
+                <Text style={[s.suggestText, { color: colors.text }]}>{it.value}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -177,7 +194,6 @@ const onPickHistory = (value: string) => {
             {formatPrice(cheapest?.price, cheapest?.currency)}
           </Text>
         )}
-        
 
         {!loading && !error && (
           <FlatList
@@ -186,9 +202,7 @@ const onPickHistory = (value: string) => {
             renderItem={({ item }) => <ProductCard item={item} />}
             contentContainerStyle={{ paddingBottom: 28 }}
             ListEmptyComponent={
-              <Text style={[s.empty, { color: colors.text }]}>
-                {t('home.emptyText')}
-              </Text>
+              <Text style={[s.empty, { color: colors.text }]}>{t('home.emptyText')}</Text>
             }
             showsVerticalScrollIndicator={false}
           />
