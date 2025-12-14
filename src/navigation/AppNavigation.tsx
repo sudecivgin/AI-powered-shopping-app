@@ -1,4 +1,3 @@
-// src/navigation/AppNavigation.tsx
 import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -7,10 +6,9 @@ import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 import Onboarding from '../screens/onboarding/onboarding';
 import LoginScreen from '../screens/LoginScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
-import MainTabs from '../navigation/MainTabs';          // <- tabların olduğu component
+import MainTabs from '../navigation/MainTabs';         
 import AccountSettingsScreen from '../screens/AccountSettingsScreen';
 
-// 🔹 Root stack tipi
 export type RootStackParamList = {
   Onboarding: undefined;
   Login: undefined;
