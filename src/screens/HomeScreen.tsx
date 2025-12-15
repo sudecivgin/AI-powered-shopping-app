@@ -14,8 +14,6 @@ import { addToHistory, getHistory, type SearchHistoryItem } from '../storage/sea
 import { useAppTheme } from '../theme/ThemeContext';
 import Colors from '../constants/Colors';
 import { useTranslation } from 'react-i18next';
-
-// ✅ EKLE: toast/popup
 import { showMessage } from 'react-native-flash-message';
 
 function isValidUrl(url: string) {
@@ -126,7 +124,6 @@ showMessage({
 
       setError(t('home.errors.requestFailed'));
 
-      // ✅ DOĞRU YER: hata olduğunda
       showMessage({
         message: 'İnceleme başarısız ❌',
         description: 'Bağlantı veya URL kaynaklı bir sorun olabilir.',
