@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useRef,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   View,
@@ -20,218 +14,30 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-import { api } from '../lib/api';
-
-import ProductCard from '../components/ProductCard';
-import Fonts from '../constants/Fonts';
-import type { BackendProduct } from '../types/product';
-import { getFavorites, type FavItem } from '../storage/favorites';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { api } from '../lib/api'; 
+import ProductCard from '../components/ProductCard'; 
+import Fonts from '../constants/Fonts'; 
+import type { BackendProduct } from '../types/product'; 
+import { getFavorites, type FavItem } from '../storage/favorites'; 
 import {
   compareProducts,
   compareProductsLocal,
   getLlmMode,
   type LocalLlmProductPayload,
   type CompareResponse,
-} from '../services/llm';
-import { useAppTheme } from '../theme/ThemeContext';
-import { useTranslation } from 'react-i18next';
+} from '../services/llm'; 
+import { useAppTheme } from '../theme/ThemeContext'; 
+import { useTranslation } from 'react-i18next'; 
 
-// 🔹 Chat ikonu
-const chatIcon = require('../assets/chatIcon.png');
+const chatIcon = require('../assets/chatIcon.png'); 
 
-export default function FavoritesScreen() {
-  const [favorites, setFavorites] = useState<FavItem[]>([]);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [showCompare, setShowCompare] = useState(false);
-  const [result, setResult] = useState<CompareResponse | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const { colors } = useAppTheme();
-  const { t } = useTranslation();
-
-  const load = useCallback(async () => {
-    const list = await getFavorites();
-    setFavorites(list);
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
-
-  const toggleSelect = (item: FavItem) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(item.productUrl)) next.delete(item.productUrl);
-      else next.add(item.productUrl);
-      return next;
-    });
-  };
-
-  const selectionMode = selected.size > 0;
-  const canCompare = selected.size >= 2;
-  const empty = favorites.length === 0;
-
-  const chosen = useMemo(
-    () => favorites.filter(p => selected.has(p.productUrl)),
-    [favorites, selected],
-  );
-
-const onCompare = async () => {
-    if (!canCompare || submitting) return;
-
-    try {
-      setSubmitting(true);
-      setResult(null);
-
-      const chosenItems = favorites.filter(f => selected.has(f.productUrl));
-      const urls = chosenItems.map(f => f.productUrl);
-
-      const mode = getLlmMode();
-      let resp: CompareResponse;
-
-      if (mode === 'local') {
-        const localProducts: LocalLlmProductPayload[] = chosenItems.map(p => ({
-          name: p.productName ?? 'Unnamed product',
-          price: String(p.price ?? ''),
-          description: String(
-            (p as any).productDescription ??
-              `${p.productName ?? 'Ürün'} - ${p.platformName ?? ''} - ${
-                p.productUrl
-              }`,
-          ),
-          platform: p.platformName ?? 'unknown',
-        }));
-
-        resp = await compareProductsLocal(localProducts);
-      } else {
-        // Cloud LLM – URL listesiyle
-        resp = await compareProducts(urls);
-      }
-      if ((resp as any)?.data?.detail || (resp as any)?.detail) {
-        throw new Error((resp as any)?.data?.detail || (resp as any)?.detail);
-      }
-      
-      setResult(resp);
-            setTimeout(() => setShowCompare(true), 100);
-    } catch (e: any) {
-      Alert.alert(t('common.error'), e?.message ?? t('favorites.compareError'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-  return (
-    <SafeAreaView
-      style={[s.safe, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
-    >
-      <FlatList
-        data={favorites}
-        keyExtractor={item => item.productUrl}
-        renderItem={({ item }) => (
-          <ProductCard
-            item={item as unknown as BackendProduct}
-            selectable={selectionMode}
-            selected={selected.has(item.productUrl)}
-            onToggleSelect={() => toggleSelect(item)}
-          />
-        )}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.list}
-        ListHeaderComponent={
-          <View style={s.header}>
-            <View style={s.titleRow}>
-              <Text style={[s.title, { color: colors.text }]}>
-                {selectionMode
-                  ? t('favorites.selectedCount', { count: selected.size })
-                  : t('favorites.title')}
-              </Text>
-
-              {selectionMode && (
-                <TouchableOpacity
-                  onPress={() => setSelected(new Set())}
-                  style={[s.cancelBtn, { backgroundColor: colors.card }]}
-                >
-                  <Text style={[s.cancelText, { color: colors.primary }]}>
-                    {t('common.cancel')}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {empty && (
-              <Text style={[s.muted, { color: colors.text }]}>
-                {t('favorites.emptyText')}
-              </Text>
-            )}
-          </View>
-        }
-      />
-
-      {selectionMode && (
-        <TouchableOpacity
-          activeOpacity={canCompare ? 0.7 : 1}
-          onPress={onCompare}
-          style={[
-            s.fab,
-            { backgroundColor: colors.primary },
-            (!canCompare || submitting) && s.fabDisabled,
-          ]}
-          disabled={!canCompare || submitting}
-        >
-          <Text style={[s.fabText, { color: colors.background }]}>
-            {submitting ? t('favorites.comparing') : t('favorites.compare')}
-          </Text>
-          <Text
-            style={[
-              s.fabCount,
-              { backgroundColor: colors.background, color: colors.text },
-            ]}
-          >
-            {selected.size}
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {/* 🔹 ANA EKRAN ÜSTÜ YÜKLENİYOR OVERLAY */}
-      {submitting && (
-        <View style={s.loadingOverlay}>
-          <View style={[s.loadingBox, { backgroundColor: colors.card }]}>
-            <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={[s.loadingText, { color: colors.text }]}>
-              {t('favorites.waitingForResponse', 'Yanıt bekleniyor...')}
-            </Text>
-          </View>
-        </View>
-      )}
-
-      <CompareModal
-        visible={showCompare}
-        items={chosen}
-        result={result}
-        loading={false}
-        onClose={() => setShowCompare(false)}
-      />
-    </SafeAreaView>
-  );
-}
-
-/* ===========================
- *  LLM / TEXT HELPERS
- * =========================== */
+// ===========================
+//  LLM / TEXT HELPERS
+// ===========================
 
 function extractJsonCandidate(text: string): string {
-  const fence = /```json([\s\S]*?)```/i.exec(text);
+  const fence = /json([\s\S]*?)```/i.exec(text);
   if (fence?.[1]) return fence[1].trim();
   const anyFence = /```([\s\S]*?)```/i.exec(text);
   if (anyFence?.[1]) return anyFence[1].trim();
@@ -259,9 +65,9 @@ function safeParseLLM(text?: string): any | null {
 function normalizeLLMResult(result: CompareResponse | null): CompareResponse | null {
   if (!result) return null;
 
-  if (result.products || result.comparison) return result;
+  if ((result as any).products || (result as any).comparison) return result;
 
-  const parsed = safeParseLLM(result.raw_text);
+  const parsed = safeParseLLM((result as any).raw_text);
   if (!parsed) return result;
 
   const root: any = (parsed as any).response ?? parsed;
@@ -269,7 +75,7 @@ function normalizeLLMResult(result: CompareResponse | null): CompareResponse | n
   const comparison = root.comparison ?? undefined;
 
   if (products || comparison) {
-    return { products, comparison, raw_text: undefined };
+    return { products, comparison, raw_text: undefined } as any;
   }
 
   return result;
@@ -288,12 +94,16 @@ function pickComparisonText(r: CompareResponse | null): string | null {
     return stripCodeFences(anyComp);
   }
 
-  if (typeof r.raw_text === 'string') {
-    const t = stripCodeFences(r.raw_text);
+  if (typeof (r as any).raw_text === 'string') {
+    const t = stripCodeFences((r as any).raw_text);
     return t.length ? t : null;
   }
 
-  if (anyComp && typeof anyComp === 'object' && typeof anyComp.summary === 'string') {
+  if (
+    anyComp &&
+    typeof anyComp === 'object' &&
+    typeof anyComp.summary === 'string'
+  ) {
     const t = stripCodeFences(anyComp.summary);
     return t.length ? t : null;
   }
@@ -301,14 +111,16 @@ function pickComparisonText(r: CompareResponse | null): string | null {
   return null;
 }
 
-/* ===========================
- *  LOCAL FALLBACK TEXT
- * =========================== */
+// ===========================
+//  LOCAL FALLBACK TEXT
+// ===========================
 
 function buildLocalComparisonText(items: FavItem[]): string | null {
-  if (!items || items.length !== 2) return null;
+  if (!items || items.length < 2) return null;
 
   const [a, b] = items;
+  if (!a || !b) return null;
+
   const aName = a.productName ?? 'Ürün A';
   const bName = b.productName ?? 'Ürün B';
 
@@ -348,9 +160,9 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   return lines.join('\n');
 }
 
-/* ===========================
- *  PRICE / CURRENCY HELPERS
- * =========================== */
+// ===========================
+//  PRICE / CURRENCY HELPERS
+// ===========================
 
 function mapCurrency(cur?: string) {
   if (!cur) return 'TRY';
@@ -381,29 +193,43 @@ function formatPrice(n?: number | string, currency?: string) {
   }).format(num);
 }
 
-/* ===========================
- *  SMALL COMPONENTS
- * =========================== */
+// ===========================
+//  SMALL COMPONENTS
+// ===========================
 
-function FeatureList({ f }: { f?: Record<string, string> | string[] }) {
+function FeatureList({
+  f,
+  textColor,
+}: {
+  f?: Record<string, string> | string[];
+  textColor?: string;
+}) {
   if (!f) return null;
+
   const list = Array.isArray(f)
     ? f
     : Object.entries(f).map(([k, v]) => `${k}: ${v}`);
+
   return (
     <View style={{ marginTop: 8 }}>
-      {list.map((t, i) => (
-        <Text key={i} style={cs.featureItem}>
-          • {t}
+      {list.map((line, i) => (
+        <Text
+          key={`${String(line)}-${i}`}
+          style={[
+            cs.featureItem,
+            { color: textColor ?? cs.featureItem.color },
+          ]}
+        >
+          • {String(line)}
         </Text>
       ))}
     </View>
   );
 }
 
-/* ===========================
- *  CHAT MODAL
- * =========================== */
+// ===========================
+//  CHAT MODAL
+// ===========================
 
 type ChatMessage = {
   id: string;
@@ -414,12 +240,11 @@ type ChatMessage = {
 function ChatModal({
   visible,
   onClose,
-  summaryText,
   sessionId,
 }: {
   visible: boolean;
   onClose: () => void;
-  summaryText: string | null;
+  summaryText: string | null; 
   sessionId: string | null;
 }) {
   const [sending, setSending] = useState(false);
@@ -430,22 +255,16 @@ function ChatModal({
   const scrollRef = useRef<ScrollView | null>(null);
 
   useEffect(() => {
-    if (visible) {
-      setMessages(prev => {
-        if (prev.length > 0) return prev;
-        if (!summaryText) return prev;
-        return [{ id: 'summary', role: 'assistant', text: summaryText }];
-      });
-    } else {
-      setMessages([]);
-      setInput('');
-      setSending(false);
-    }
-  }, [visible, summaryText]);
+    if (visible) return;
+    setMessages([]);
+    setInput('');
+    setSending(false);
+  }, [visible]);
 
   useEffect(() => {
+    if (!visible) return;
     scrollRef.current?.scrollToEnd({ animated: true });
-  }, [messages]);
+  }, [messages, visible]);
 
   const handleSend = async () => {
     const trimmed = input.trim();
@@ -485,24 +304,36 @@ function ChatModal({
 
       let assistantText: string | null = null;
 
-      if (typeof data?.response === 'string') {
+      // Yanıtı parse etme mantığı
+      // 1) Backend direkt {data:"..."} dönüyorsa
+      if (typeof data?.data === 'string') {
+        assistantText = data.data;
+      }
+
+      // 2) Backend {response:"{...}"} gibi dönüyorsa parse et
+      if (!assistantText && typeof data?.response === 'string') {
         try {
           const parsed = JSON.parse(data.response);
-          assistantText = parsed?.reply ?? data.response;
+          assistantText =
+            parsed?.data ??
+            parsed?.reply ??
+            parsed?.answer ??
+            data.response;
         } catch {
           assistantText = data.response;
         }
       }
 
-      if (!assistantText && typeof data === 'object') {
-        assistantText = data.reply ?? data.answer ?? data.message ?? JSON.stringify(data);
+      // 3) En son çare: sadece message alanı varsa onu kullan
+      if (!assistantText && typeof data?.message === 'string') {
+        assistantText = data.message;
       }
 
       if (!assistantText) assistantText = 'AI yanıtı alınamadı.';
 
       setMessages(prev => [
         ...prev,
-        { id: `${Date.now()}-ai`, role: 'assistant', text: assistantText },
+        { id: `${Date.now()}-ai`, role: 'assistant', text: String(assistantText) },
       ]);
     } catch (error: any) {
       setMessages(prev => [
@@ -522,7 +353,12 @@ function ChatModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      onRequestClose={onClose}
+      transparent
+    >
       <View style={cs.chatBackdrop}>
         <View style={[cs.chatSheet, { backgroundColor: colors.card }]}>
           <View style={cs.chatHeader}>
@@ -530,7 +366,9 @@ function ChatModal({
               {t('favorites.aiChatTitle', 'LLM Chat')}
             </Text>
             <TouchableOpacity onPress={onClose}>
-              <Text style={[cs.close, { color: colors.primary }]}>{t('common.close')}</Text>
+              <Text style={[cs.close, { color: colors.primary }]}>
+                {t('common.close')}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -555,10 +393,18 @@ function ChatModal({
                     { color: m.role === 'user' ? colors.background : colors.text },
                   ]}
                 >
-                  {m.text}
+                  {String(m.text)}
                 </Text>
               </View>
             ))}
+            {sending && (
+              <View style={[cs.chatBubble, cs.chatBubbleAssistant, { flexDirection: 'row', gap: 6, alignItems: 'center' }]}>
+                <ActivityIndicator size="small" color={colors.text} />
+                <Text style={[cs.chatBubbleText, { color: colors.text }]}>
+                  {t('favorites.waitingForResponse', 'Yanıt bekleniyor...')}
+                </Text>
+              </View>
+            )}
           </ScrollView>
 
           <View style={[cs.chatInputRow, { borderColor: colors.card }]}>
@@ -592,13 +438,9 @@ function ChatModal({
   );
 }
 
-
-/* ===========================
- *  COMPARE MODAL  (ESKİ LLM ÖZETİ GERİ GELDİ)
- * =========================== */
-/* ===========================
- *  COMPARE MODAL
- * =========================== */
+// ===========================
+//  COMPARE MODAL
+// ===========================
 
 function CompareModal({
   visible,
@@ -616,12 +458,13 @@ function CompareModal({
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
   const { t } = useTranslation();
-
   const [showChat, setShowChat] = useState(false);
 
   const norm = normalizeLLMResult(result);
-  const sessionId = (norm as any)?.sessionId ?? (result as any)?.sessionId ?? null;
+  const sessionId =
+    (norm as any)?.sessionId ?? (result as any)?.sessionId ?? null;
 
+  // Karşılaştırma metnini LLM sonucundan (normalize edilmiş) veya yerel fallback'ten al
   const comparisonText = useMemo(() => {
     const localText = buildLocalComparisonText(items);
     const llmBase = norm ?? result;
@@ -629,9 +472,16 @@ function CompareModal({
     return llmText || localText || null;
   }, [items, norm, result]);
 
+  if (!visible) return null;
+
   return (
     <>
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <Modal
+        visible={visible}
+        animationType="slide"
+        transparent
+        onRequestClose={onClose}
+      >
         <View style={[cs.backdrop, { backgroundColor: '#0009' }]}>
           <View
             style={[
@@ -649,18 +499,19 @@ function CompareModal({
                   : t('favorites.modalTitle', { count: items.length })}
               </Text>
               <TouchableOpacity onPress={onClose}>
-                <Text style={[cs.close, { color: colors.primary }]}>{t('common.close')}</Text>
+                <Text style={[cs.close, { color: colors.primary }]}>
+                  {t('common.close')}
+                </Text>
               </TouchableOpacity>
             </View>
 
-            {/* ✅ Ana kaydırılabilir içerik */}
             <ScrollView
               style={cs.vScroll}
               contentContainerStyle={cs.vScrollContent}
-              showsVerticalScrollIndicator={true}
+              showsVerticalScrollIndicator
               nestedScrollEnabled
             >
-              {/* Ürün kartları (yatay kaydırma) */}
+              {/* Karşılaştırılan Ürün Kartları */}
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -679,16 +530,24 @@ function CompareModal({
                       },
                     ]}
                   >
-                    {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={cs.img} />}
-                    <Text numberOfLines={2} style={[cs.name, { color: colors.text }]}>
-                      {item.productName}
+                    {!!item.imageUrl && (
+                      <Image source={{ uri: item.imageUrl }} style={cs.img} />
+                    )}
+
+                    <Text
+                      numberOfLines={2}
+                      style={[cs.name, { color: colors.text }]}
+                    >
+                      {String(item.productName ?? '')}
                     </Text>
+
                     <Text style={[cs.price, { color: colors.primary }]}>
                       {formatPrice(item.price, item.currency)}
                     </Text>
+
                     {!!item.platformName && (
                       <Text style={[cs.platform, { color: colors.text }]}>
-                        {item.platformName}
+                        {String(item.platformName)}
                       </Text>
                     )}
                   </View>
@@ -697,79 +556,104 @@ function CompareModal({
 
               <View style={[cs.hr, { backgroundColor: colors.card }]} />
 
-              {/* ✅ AI Highlights bölümü - başlık ile kart arası boşluk azaltıldı */}
+              {/* LLM Ürün Detayları */}
               {norm && (
-                <View style={{ gap: 8 }}> {/* gap: 12 -> 8 */}
-                  {Array.isArray(norm.products) && norm.products.length > 0 && (
-                    <View style={{ gap: 8 }}> {/* gap: 12 -> 8 */}
-                      <Text style={[cs.blockTitle, { color: colors.text, marginBottom: 4 }]}>
-                        {t('favorites.aiHighlights')}
-                      </Text>
-
-                      {norm.products.map((p: any, i: number) => (
-                        <View
-                          key={i}
+                <View style={{ gap: 8 }}>
+                  {Array.isArray((norm as any).products) &&
+                    (norm as any).products.length > 0 && (
+                      <View style={{ gap: 8 }}>
+                        <Text
                           style={[
-                            cs.aiCard,
-                            {
-                              backgroundColor: colors.background,
-                              borderColor: colors.card,
-                              marginBottom: 8, // Kartlar arası boşluk
-                            },
+                            cs.blockTitle,
+                            { color: colors.text, marginBottom: 4 },
                           ]}
                         >
-                          <Text style={[cs.aiName, { color: colors.text }]}>
-                            {p.name ?? `Product ${i + 1}`}
-                          </Text>
+                          {t('favorites.aiHighlights')}
+                        </Text>
 
-                          {!!p.price && (
-                            <Text style={[cs.aiLine, { color: colors.text }]}>
-                              Price:{' '}
-                              <Text style={[cs.aiValue, { color: colors.primary }]}>
-                                {formatPrice(p.price, p.currency)}
+                        {(norm as any).products.map((p: any, i: number) => (
+                          <View
+                            key={String(i)}
+                            style={[
+                              cs.aiCard,
+                              {
+                                backgroundColor: colors.background,
+                                borderColor: colors.card,
+                                marginBottom: 8,
+                              },
+                            ]}
+                          >
+                            <Text style={[cs.aiName, { color: colors.text }]}>
+                              {String(p?.name ?? `Product ${i + 1}`)}
+                            </Text>
+
+                            {!!p?.price && (
+                              <Text style={[cs.aiLine, { color: colors.text }]}>
+                                Price:{' '}
+                                <Text
+                                  style={[
+                                    cs.aiValue,
+                                    { color: colors.primary },
+                                  ]}
+                                >
+                                  {formatPrice(p.price, p.currency)}
+                                </Text>
                               </Text>
-                            </Text>
-                          )}
+                            )}
 
-                          {!!p.rating && (
-                            <Text style={[cs.aiLine, { color: colors.text }]}>
-                              Rating:{' '}
-                              <Text style={[cs.aiValue, { color: colors.primary }]}>
-                                {p.rating}
+                            {!!p?.rating && (
+                              <Text style={[cs.aiLine, { color: colors.text }]}>
+                                Rating:{' '}
+                                <Text
+                                  style={[
+                                    cs.aiValue,
+                                    { color: colors.primary },
+                                  ]}
+                                >
+                                  {String(p.rating)}
+                                </Text>
                               </Text>
-                            </Text>
-                          )}
+                            )}
 
-                          {!!p.summary && (
-                            <Text style={[cs.aiSummary, { color: colors.text }]}>
-                              {p.summary}
-                            </Text>
-                          )}
+                            {!!p?.summary && (
+                              <Text
+                                style={[cs.aiSummary, { color: colors.text }]}
+                              >
+                                {String(p.summary)}
+                              </Text>
+                            )}
 
-                          <FeatureList f={p.features} />
-                        </View>
-                      ))}
-                    </View>
-                  )}
+                            <FeatureList
+                              f={p?.features}
+                              textColor={colors.text + '99'}
+                            />
+                          </View>
+                        ))}
+                      </View>
+                    )}
                 </View>
               )}
 
-              {/* Karşılaştırma metni */}
+              {/* Karşılaştırma Özeti */}
               {comparisonText && (
                 <>
                   <Text style={[cs.blockTitle, { color: colors.text, marginTop: 8 }]}>
-                    {t('favorites.comparisonSummary')}
+                    {t('favorites.comparisonSummary', 'Karşılaştırma Özeti')}
                   </Text>
+
                   <View style={[cs.aiCard, { backgroundColor: colors.background }]}>
                     <Text style={{ color: colors.text, fontSize: 13 }}>
-                      {comparisonText}
+                      {/* comparisonText zaten string olmalı */}
+                      {typeof comparisonText === 'string'
+                        ? comparisonText
+                        : ''} 
                     </Text>
                   </View>
                 </>
               )}
             </ScrollView>
 
-            {/* ✅ Chat butonu */}
+            {/* Chat Butonu */}
             <TouchableOpacity
               style={[
                 cs.chatFab,
@@ -791,6 +675,7 @@ function CompareModal({
         </View>
       </Modal>
 
+      {/* Chat Modalı */}
       <ChatModal
         visible={showChat}
         onClose={() => setShowChat(false)}
@@ -801,9 +686,200 @@ function CompareModal({
   );
 }
 
-/* ===========================
- *  STYLES
- * =========================== */
+// ===========================
+//  ANA BİLEŞEN
+// ===========================
+
+export default function FavoritesScreen() {
+  const [favorites, setFavorites] = useState<FavItem[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [showCompare, setShowCompare] = useState(false);
+  const [result, setResult] = useState<CompareResponse | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const { colors } = useAppTheme();
+  const { t } = useTranslation();
+
+  const load = useCallback(async () => {
+    const list = await getFavorites();
+    setFavorites(list);
+  }, []);
+
+  // İlk yükleme ve her focus'ta veriyi yükle
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const toggleSelect = (item: FavItem) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(item.productUrl)) next.delete(item.productUrl);
+      else next.add(item.productUrl);
+      return next;
+    });
+  };
+
+  const selectionMode = selected.size > 0;
+  const canCompare = selected.size >= 2;
+  const empty = favorites.length === 0;
+
+  const chosen = useMemo(
+    () => favorites.filter(p => selected.has(p.productUrl)),
+    [favorites, selected],
+  );
+
+  const onCompare = async () => {
+    if (!canCompare || submitting) return;
+
+    try {
+      setSubmitting(true);
+      setResult(null);
+
+      const chosenItems = favorites.filter(f => selected.has(f.productUrl));
+      const urls = chosenItems.map(f => f.productUrl);
+
+      const mode = getLlmMode();
+      let resp: CompareResponse;
+
+      if (mode === 'local') {
+        // Yerel LLM modu için payload hazırlığı
+        const localProducts: LocalLlmProductPayload[] = chosenItems.map(p => ({
+          name: p.productName ?? 'Unnamed product',
+          price: String(p.price ?? ''),
+          description: String(
+            (p as any).productDescription ??
+            `${p.productName ?? 'Ürün'} - ${p.platformName ?? ''} - ${p.productUrl}`,
+          ),
+          platform: p.platformName ?? 'unknown',
+        }));
+
+        resp = await compareProductsLocal(localProducts);
+      } else {
+        // Uzak LLM API çağrısı
+        resp = await compareProducts(urls);
+      }
+
+      // Backend'den hata payload'ı gelirse yakala
+      const detail = (resp as any)?.data?.detail || (resp as any)?.detail;
+      if (detail) throw new Error(String(detail));
+
+      setResult(resp);
+      setShowCompare(true);
+    } catch (e: any) {
+      Alert.alert(t('common.error'), e?.message ?? t('favorites.compareError'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <SafeAreaView
+      style={[s.safe, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom']}
+    >
+      <FlatList
+        data={favorites}
+        keyExtractor={item => item.productUrl}
+        renderItem={({ item }) => (
+          // ProductCard varsayımsal bir bileşendir
+          <ProductCard
+            item={item as unknown as BackendProduct}
+            selectable={selectionMode}
+            selected={selected.has(item.productUrl)}
+            onToggleSelect={() => toggleSelect(item)}
+          />
+        )}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={s.list}
+        ListHeaderComponent={
+          <View style={s.header}>
+            <View style={s.titleRow}>
+              <Text style={[s.title, { color: colors.text }]}>
+                {selectionMode
+                  ? t('favorites.selectedCount', { count: selected.size })
+                  : t('favorites.title')}
+              </Text>
+
+              {selectionMode && (
+                <TouchableOpacity
+                  onPress={() => setSelected(new Set())}
+                  style={[s.cancelBtn, { backgroundColor: colors.card }]}
+                >
+                  <Text style={[s.cancelText, { color: colors.primary }]}>
+                    {t('common.cancel')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {empty && (
+              <Text style={[s.muted, { color: colors.text }]}>
+                {t('favorites.emptyText')}
+              </Text>
+            )}
+          </View>
+        }
+      />
+
+      {/* Karşılaştırma FAB butonu */}
+      {selectionMode && (
+        <TouchableOpacity
+          activeOpacity={canCompare ? 0.7 : 1}
+          onPress={onCompare}
+          style={[
+            s.fab,
+            { backgroundColor: colors.primary },
+            (!canCompare || submitting) && s.fabDisabled,
+          ]}
+          disabled={!canCompare || submitting}
+        >
+          <Text style={[s.fabText, { color: colors.background }]}>
+            {submitting ? t('favorites.comparing') : t('favorites.compare')}
+          </Text>
+          <Text
+            style={[
+              s.fabCount,
+              { backgroundColor: colors.background, color: colors.text },
+            ]}
+          >
+            {selected.size}
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      {/* ✅ Ana ekran overlay loading (Karşılaştırma gönderildiğinde) */}
+      {submitting && (
+        <View style={s.loadingOverlay}>
+          <View style={[s.loadingBox, { backgroundColor: colors.card }]}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={[s.loadingText, { color: colors.text }]}>
+              {t('favorites.waitingForResponse', 'Yanıt bekleniyor...')}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {/* ✅ Compare modal */}
+      <CompareModal
+        visible={showCompare}
+        items={chosen}
+        result={result}
+        loading={submitting} // Submitting state'i burada da kullanılabilir (ilk modal açılırken loading göstermek için)
+        onClose={() => setShowCompare(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+// ===========================
+//  STYLES
+// ===========================
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0d0f14' },
@@ -891,7 +967,8 @@ const cs = StyleSheet.create({
     borderTopRightRadius: 16,
     padding: 16,
     overflow: 'hidden',
-      height: '92%',  
+    height: '92%',
+    position: 'relative',
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -913,7 +990,7 @@ const cs = StyleSheet.create({
     borderColor: '#232a35',
     borderRadius: 12,
     padding: 10,
-    height:200,
+    height: 200,
   },
   img: {
     width: '100%',
@@ -921,26 +998,25 @@ const cs = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#1e2430',
   },
-  name: { fontFamily: Fonts.semiBold, fontSize: 13, },
+  name: { fontFamily: Fonts.semiBold, fontSize: 13 },
   price: { fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 2 },
   platform: { fontFamily: Fonts.semiBold, fontSize: 12 },
 
   hr: { height: 1, marginVertical: 12, opacity: 0.6 },
 
-  blockTitle: { fontFamily: Fonts.semiBold, fontSize: 14,marginBottom: 4, },
+  blockTitle: { fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 4 },
 
   aiCard: {
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
   },
-  aiName: { fontFamily: Fonts.semiBold, fontSize: 15, },
+  aiName: { fontFamily: Fonts.semiBold, fontSize: 15 },
   aiLine: { marginBottom: 4 },
   aiValue: {},
   aiSummary: { marginTop: 4, marginBottom: 2 },
-  featureItem: { color: '#9aa0a6', marginBottom: 2 },
+  featureItem: { color: '#9aa0a6', marginBottom: 2, fontSize: 12 },
 
-  // chat fab
   chatFab: {
     position: 'absolute',
     alignSelf: 'center',
@@ -949,7 +1025,7 @@ const cs = StyleSheet.create({
     borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
     elevation: 7,
   },
   chatFabIcon: { width: 18, height: 18 },
