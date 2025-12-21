@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 6,
-    overflow: 'hidden', // 🔹 Fotoğraf dışarı taşmasın
+    overflow: 'hidden', 
   },
   avatarImage: {
     width: 72,

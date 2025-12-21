@@ -19,6 +19,7 @@ type EulaModalProps = {
   onAccepted: () => void;
 };
 
+const READ_SECONDS = 25;
 const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
   const { colors } = useAppTheme();
   const { t } = useTranslation();
@@ -27,23 +28,43 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(READ_SECONDS);
+  const [timerDone, setTimerDone] = useState(false);
 
   useEffect(() => {
+let interval: number | null = null;
+
     if (visible) {
       setChecked(false);
       setSaving(false);
       setIsAtBottom(false);
 
-      // Açılınca en üste al: ilk render’da “aşağıdan başlamasın”
+      setSecondsLeft(READ_SECONDS);
+      setTimerDone(false);
+
       requestAnimationFrame(() => {
         scrollRef.current?.scrollTo({ y: 0, animated: false });
       });
+
+      interval = setInterval(() => {
+        setSecondsLeft((prev) => {
+          if (prev <= 1) {
+            setTimerDone(true);
+            if (interval) clearInterval(interval);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
     }
+
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [visible]);
 
   const handleAccept = async () => {
-    // ✅ artık hem checkbox hem “sona inme” şartı var
-    if (!checked || !isAtBottom || saving) return;
+    if (!checked || !isAtBottom || !timerDone || saving) return;
     try {
       setSaving(true);
       onAccepted();
@@ -57,12 +78,15 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
 
     const paddingToBottom = 16;
     const reachedBottom =
-      layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom;
+      layoutMeasurement.height + contentOffset.y >=
+      contentSize.height - paddingToBottom;
 
     if (reachedBottom && !isAtBottom) setIsAtBottom(true);
   };
 
-  const bottomEnabled = isAtBottom; // sadece görünür/aktif olsun
+  const bottomEnabled = isAtBottom; 
+
+  const canAccept = checked && isAtBottom && timerDone && !saving;
 
   return (
     <Modal
@@ -74,15 +98,21 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
     >
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: colors.card }]}>
-          {/* HEADER */}
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>{t('eula.title')}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t('eula.title')}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.text + 'AA' }]}>
               {t('eula.subtitle')}
             </Text>
+
+            <Text style={[styles.timerText, { color: colors.text + 'AA' }]}>
+              {timerDone
+                ? t('eula.timerDone')
+                : t('eula.timerWait', { seconds: secondsLeft })}
+            </Text>
           </View>
 
-          {/* METİN */}
           <ScrollView
             ref={scrollRef}
             style={styles.textContainer}
@@ -91,24 +121,33 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
             onScroll={handleScroll}
             scrollEventThrottle={16}
           >
-            <Text style={[styles.text, { color: colors.text }]}>{t('eula.body')}</Text>
+            <Text style={[styles.text, { color: colors.text }]}>
+              {t('eula.body')}
+            </Text>
           </ScrollView>
 
-          {/* ✅ ALT KISIM: HER ZAMAN VAR, SADECE GÖRÜNÜR/AKTİF DEĞİL */}
           <View
             style={[
               styles.bottomArea,
-              { opacity: bottomEnabled ? 1 : 0, height: bottomEnabled ? undefined : 0 },
+              {
+                opacity: bottomEnabled ? 1 : 0,
+                height: bottomEnabled ? undefined : 0,
+              },
             ]}
             pointerEvents={bottomEnabled ? 'auto' : 'none'}
           >
-            <Pressable style={styles.checkboxRow} onPress={() => setChecked((p) => !p)}>
+            <Pressable
+              style={styles.checkboxRow}
+              onPress={() => setChecked((p) => !p)}
+            >
               <View
                 style={[
                   styles.checkbox,
                   {
                     borderColor: colors.primary,
-                    backgroundColor: checked ? colors.primary : 'transparent',
+                    backgroundColor: checked
+                      ? colors.primary
+                      : 'transparent',
                   },
                 ]}
               >
@@ -122,14 +161,16 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
 
             <Pressable
               onPress={handleAccept}
-              disabled={!checked || saving || !isAtBottom}
+              disabled={!canAccept}
               style={[
                 styles.acceptBtn,
                 { backgroundColor: colors.primary },
-                (!checked || saving || !isAtBottom) && { opacity: 0.5 },
+                !canAccept && { opacity: 0.5 },
               ]}
             >
-              <Text style={styles.acceptText}>{saving ? t('eula.saving') : t('eula.accept')}</Text>
+              <Text style={styles.acceptText}>
+                {saving ? t('eula.saving') : t('eula.accept')}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -152,7 +193,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
-    height: '72%', // ✅ maxHeight yerine sabit yükseklik: zıplama azalır
+    height: '72%',
     borderRadius: 24,
     paddingHorizontal: 18,
     paddingTop: 18,
@@ -165,18 +206,32 @@ const styles = StyleSheet.create({
   },
   header: { marginBottom: 10 },
   title: { fontFamily: Fonts.bold, fontSize: 18, textAlign: 'center' },
-  subtitle: { marginTop: 6, fontFamily: Fonts.bold, fontSize: 12, textAlign: 'center' },
+  subtitle: {
+    marginTop: 6,
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  timerText: {
+    marginTop: 8,
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+    textAlign: 'center',
+  },
 
   textContainer: {
-    flex: 1, // ✅ metin alanı sabit büyüsün
+    flex: 1,
     borderRadius: 16,
   },
   textContent: { paddingHorizontal: 4, paddingBottom: 10 },
-  text: { fontFamily: Fonts.regular, fontSize: 13, lineHeight: 20, textAlign: 'left' },
-
-  bottomArea: {
-    marginTop: 10,
+  text: {
+    fontFamily: Fonts.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'left',
   },
+
+  bottomArea: { marginTop: 10 },
   checkboxRow: {
     flexDirection: 'row',
     marginBottom: 10,
@@ -191,7 +246,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 8,
   },
-  checkboxInner: { width: 11, height: 11, backgroundColor: '#fff', borderRadius: 3 },
+  checkboxInner: {
+    width: 11,
+    height: 11,
+    backgroundColor: '#fff',
+    borderRadius: 3,
+  },
   checkboxText: { flex: 1, fontFamily: Fonts.bold, fontSize: 12 },
   acceptBtn: {
     borderRadius: 999,
