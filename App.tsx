@@ -1,73 +1,75 @@
-import React, { useEffect } from 'react';
-import { StatusBar, Platform } from 'react-native';
+import React, { useEffect } from "react";
+import { StatusBar, Platform, View, StyleSheet } from "react-native";
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+} from "react-native-safe-area-context";
 import {
   NavigationContainer,
   DarkTheme as NavigationDarkTheme,
   DefaultTheme as NavigationLightTheme,
-} from '@react-navigation/native';
-import FlashMessage from 'react-native-flash-message';
+} from "@react-navigation/native";
+import FlashMessage from "react-native-flash-message";
 
-import AppNavigator from './src/navigation/AppNavigation';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import './src/i18n';
-import messaging from '@react-native-firebase/messaging';
-import notifee, { AndroidImportance } from '@notifee/react-native';
-import axios from 'axios';
+import AppNavigator from "./src/navigation/AppNavigation";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import "./src/i18n";
+import messaging from "@react-native-firebase/messaging";
+import notifee, { AndroidImportance } from "@notifee/react-native";
+import axios from "axios";
 
-import { ThemeProvider, useAppTheme } from './src/theme/ThemeContext';
-import { LanguageProvider } from './src/context/LanguageContext';
+import { ThemeProvider, useAppTheme } from "./src/theme/ThemeContext";
+import { LanguageProvider } from "./src/context/LanguageContext";
 
 function Root() {
   const { theme, colors } = useAppTheme();
-  const isDark = theme === 'dark';
-
-  // ✅ Artık güvenli: Provider App'in en üstünde
+  const isDark = theme === "dark";
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
     GoogleSignin.configure({
-      webClientId: 'REPLACE_WITH_YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',
+      webClientId: "REPLACE_WITH_YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
       offlineAccess: true,
-      ...(Platform.OS === 'ios'
-        ? { iosClientId: 'OPTIONAL_IOS_CLIENT_ID.apps.googleusercontent.com' }
+      ...(Platform.OS === "ios"
+        ? { iosClientId: "OPTIONAL_IOS_CLIENT_ID.apps.googleusercontent.com" }
         : {}),
     });
 
     (async () => {
-      if (Platform.OS === 'android') {
-        await notifee.createChannel({
-          id: 'default',
-          name: 'Genel',
-          importance: AndroidImportance.HIGH,
-        });
-      }
-
-      await messaging().requestPermission();
-
-      const fcmToken = await messaging().getToken();
-      console.log('FCM TOKEN:', fcmToken);
-
       try {
-        await axios.post('http://10.0.2.2:7046/api/notifications/register', {
-          fcmToken,
+        if (Platform.OS === "android") {
+          await notifee.createChannel({
+            id: "default",
+            name: "Genel",
+            importance: AndroidImportance.HIGH,
+          });
+        }
+
+        await messaging().requestPermission();
+
+        const fcmToken = await messaging().getToken();
+        console.log("FCM TOKEN:", fcmToken);
+
+        try {
+          await axios.post("http://10.0.2.2:7046/api/notifications/register", {
+            fcmToken,
+          });
+        } catch (e: any) {
+          console.log("Token register failed:", e?.message);
+        }
+
+        const unsub = messaging().onMessage(async (msg) => {
+          await notifee.displayNotification({
+            title: msg.notification?.title ?? "Bilgi",
+            body: msg.notification?.body ?? "Mesaj",
+            android: { channelId: "default" },
+          });
         });
+
+        return () => unsub();
       } catch (e: any) {
-        console.log('Token register failed:', e?.message);
+        console.log("FCM init failed:", e?.message);
       }
-
-      const unsub = messaging().onMessage(async msg => {
-        await notifee.displayNotification({
-          title: msg.notification?.title ?? 'Bilgi',
-          body: msg.notification?.body ?? 'Mesaj',
-          android: { channelId: 'default' },
-        });
-      });
-
-      return () => unsub();
     })();
   }, []);
 
@@ -100,7 +102,7 @@ function Root() {
   return (
     <>
       <StatusBar
-        barStyle={isDark ? 'light-content' : 'dark-content'}
+        barStyle={isDark ? "light-content" : "dark-content"}
         backgroundColor="transparent"
         translucent
       />
@@ -109,12 +111,15 @@ function Root() {
         <AppNavigator />
       </NavigationContainer>
 
-      {/* ✅ Kamera/notch arkasında kalmasın */}
-      <FlashMessage
-        position="top"
-        floating
-        statusBarHeight={insets.top + 6}
-      />
+      <View pointerEvents="box-none" style={styles.flashHost}>
+        <FlashMessage
+          position="top"
+          floating
+          statusBarHeight={insets.top + 6}
+          style={styles.flash}
+          titleStyle={{ marginTop: 0 }}
+        />
+      </View>
     </>
   );
 }
@@ -130,3 +135,15 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  flashHost: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 999999,
+    elevation: 999999, 
+  },
+  flash: {
+    zIndex: 999999,
+    elevation: 999999,
+  },
+});

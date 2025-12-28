@@ -19,7 +19,7 @@ type EulaModalProps = {
   onAccepted: () => void;
 };
 
-const READ_SECONDS = 25;
+const READ_SECONDS = 15;
 const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
   const { colors } = useAppTheme();
   const { t } = useTranslation();

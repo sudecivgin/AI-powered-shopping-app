@@ -59,7 +59,6 @@ export default function HomeScreen() {
     setUrl(value);
     setShowSuggestions(false);
   };
-
   const onAnalyze = async () => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
