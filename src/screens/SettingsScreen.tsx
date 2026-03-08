@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   Platform,
   Image,
-  Modal,
+
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -55,7 +55,6 @@ export default function SettingsScreen() {
 
   const [llmMode, setLlmModeState] = useState<LlmMode>('cloud');
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [llmInfoVisible, setLlmInfoVisible] = useState(false);
 
   // 🔹 Kullanıcı bilgileri (Firebase Auth)
   const [userName, setUserName] = useState<string>('');
@@ -273,109 +272,112 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* LLM Preferences */}
-        <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
-          {t('settings.llmPreferences', 'LLM Tercihi')}
+      
+{/* LLM Preferences */}
+<Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
+  {t('settings.llmPreferences', 'LLM Tercihi')}
+</Text>
+
+<View
+  style={[
+    styles.card,
+    {
+      backgroundColor: cardBackground,
+      borderColor,
+    },
+  ]}
+>
+
+  {/* Cloud LLM */}
+  <View>
+    <TouchableOpacity
+      style={[
+        styles.row,
+        {
+          borderRadius: 12,
+          paddingVertical: 12,
+          borderColor: llmMode === 'cloud' ? primaryColor : borderColor,
+        },
+      ]}
+      onPress={() => handleLlmSelect('cloud')}
+    >
+      <View style={styles.llmLabelRow}>
+        <Image
+          source={cloudLlmIcon}
+          style={[styles.llmIcon, { tintColor: colors.text }]}
+        />
+        <Text style={[styles.rowText, { color: colors.text }]}>
+          {t('settings.cloud')}
         </Text>
+      </View>
 
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: cardBackground,
-              borderColor,
-            },
-          ]}
+      {llmMode === 'cloud' && (
+        <Text
+          style={{
+            color: primaryColor,
+            fontFamily: Fonts.semiBold,
+            fontSize: 14,
+          }}
         >
-          {/* Cloud LLM */}
-          <TouchableOpacity
-            style={[
-              styles.row,
-              {
-                borderRadius: 12,
-                paddingVertical: 12,
-                borderColor: llmMode === 'cloud' ? primaryColor : borderColor,
-                marginBottom: 8,
-              },
-            ]}
-            onPress={() => handleLlmSelect('cloud')}
-          >
-            <View style={styles.llmLabelRow}>
-              <Image
-                source={cloudLlmIcon}
-                style={[styles.llmIcon, { tintColor: colors.text }]}
-              />
-              <Text style={[styles.rowText, { color: colors.text }]}>
-                {t('settings.cloud')}
-              </Text>
-            </View>
+          ✓
+        </Text>
+      )}
+    </TouchableOpacity>
 
-            {llmMode === 'cloud' && (
-              <Text
-                style={{
-                  color: primaryColor,
-                  fontFamily: Fonts.semiBold,
-                  fontSize: 14,
-                }}
-              >
-                ✓
-              </Text>
-            )}
-          </TouchableOpacity>
+    <Text style={[styles.llmDescription, { color: mutedTextColor }]}>
+      {t(
+        'settings.cloudDescription',
+        'Sunucuda çalışan güçlü modeller kullanır. Daha hızlı ve doğru sonuçlar verir ancak internet gerekir.'
+      )}
+    </Text>
+  </View>
 
-          {/* Local LLM */}
-          <TouchableOpacity
-            style={[
-              styles.row,
-              {
-                borderRadius: 12,
-                paddingVertical: 12,
-                borderColor: llmMode === 'local' ? primaryColor : borderColor,
-              },
-            ]}
-            onPress={() => handleLlmSelect('local')}
-          >
-            <View style={styles.llmLabelRow}>
-              <Image
-                source={localLlmIcon}
-                style={[styles.llmIcon, { tintColor: colors.text }]}
-              />
-              <Text style={[styles.rowText, { color: colors.text }]}>
-                {t('settings.local')}
-              </Text>
-            </View>
 
-            {llmMode === 'local' && (
-              <Text
-                style={{
-                  color: primaryColor,
-                  fontFamily: Fonts.semiBold,
-                  fontSize: 14,
-                }}
-              >
-                ✓
-              </Text>
-            )}
-          </TouchableOpacity>
+  {/* Local LLM */}
+  <View style={{ marginTop: 6 }}>
+    <TouchableOpacity
+      style={[
+        styles.row,
+        {
+          borderRadius: 12,
+          paddingVertical: 12,
+          borderColor: llmMode === 'local' ? primaryColor : borderColor,
+        },
+      ]}
+      onPress={() => handleLlmSelect('local')}
+    >
+      <View style={styles.llmLabelRow}>
+        <Image
+          source={localLlmIcon}
+          style={[styles.llmIcon, { tintColor: colors.text }]}
+        />
+        <Text style={[styles.rowText, { color: colors.text }]}>
+          {t('settings.local')}
+        </Text>
+      </View>
 
-          {/* LLM daha fazla bilgi */}
-          <View style={styles.llmInfoRow}>
-            <TouchableOpacity
-              onPress={() => setLlmInfoVisible(true)}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.llmInfoText,
-                  { color: primaryColor },
-                ]}
-              >
-                {t('settings.llmMoreInfo')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+      {llmMode === 'local' && (
+        <Text
+          style={{
+            color: primaryColor,
+            fontFamily: Fonts.semiBold,
+            fontSize: 14,
+          }}
+        >
+          ✓
+        </Text>
+      )}
+    </TouchableOpacity>
 
+    <Text style={[styles.llmDescription, { color: mutedTextColor }]}>
+      {t(
+        'settings.localDescription',
+        'İşlemler mümkün olduğunca cihazında yapılır. Daha gizlidir fakat cihaz gücüne bağlı olarak biraz daha yavaş olabilir.'
+      )}
+    </Text>
+  </View>
+
+</View>
         {/* Security & Privacy */}
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
           {t('settings.securityPrivacy')}
@@ -452,58 +454,8 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* LLM Bilgi Modali */}
-      <Modal
-        visible={llmInfoVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLlmInfoVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: cardBackground, borderColor },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {t('settings.llmInfoTitle', 'LLM Modu Hakkında')}
-            </Text>
-
-            <Text style={[styles.modalSubtitle, { color: colors.text }]}>
-              {t('settings.cloud', 'Cloud LLM')}
-            </Text>
-            <Text style={[styles.modalText, { color: mutedTextColor }]}>
-              {t(
-                'settings.cloudDescription',
-                '• İşlemler sunucu tarafında çalışır.\n• Genellikle daha güçlü modeller ve daha iyi sonuçlar sağlar.\n• İnternet bağlantısı gerektirir ve veri transferi yapılır.',
-              )}
-            </Text>
-
-            <Text
-              style={[styles.modalSubtitle, { color: colors.text, marginTop: 12 }]}
-            >
-              {t('settings.local', 'Local LLM')}
-            </Text>
-            <Text style={[styles.modalText, { color: mutedTextColor }]}>
-              {t(
-                'settings.localDescription',
-                '• İşlemler mümkün olduğunca cihazında veya yerel ağında yapılır.\n• Gizlilik açısından avantaj sağlar, veri dışarıya daha az çıkar.\n• Performans, cihaz gücüne ve kurulu modele göre değişir.',
-              )}
-            </Text>
-
-            <TouchableOpacity
-              style={[styles.modalCloseButton, { backgroundColor: primaryColor }]}
-              onPress={() => setLlmInfoVisible(false)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.modalCloseText}>
-                {t('common.ok', 'Tamam')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+ 
+  
     </SafeAreaView>
   );
 }
@@ -685,4 +637,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: Fonts.semiBold,
   },
+llmDescription: {
+  fontSize: 12,
+  marginTop: -6,
+  marginBottom: 12,
+  paddingLeft: 34,
+  lineHeight: 17,
+  opacity: 0.7,
+  fontFamily: Fonts.medium,
+},
 });

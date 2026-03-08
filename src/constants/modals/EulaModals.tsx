@@ -20,6 +20,7 @@ type EulaModalProps = {
 };
 
 const READ_SECONDS = 15;
+
 const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
   const { colors } = useAppTheme();
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
   const [timerDone, setTimerDone] = useState(false);
 
   useEffect(() => {
-let interval: number | null = null;
+    let interval: number | null = null;
 
     if (visible) {
       setChecked(false);
@@ -47,7 +48,7 @@ let interval: number | null = null;
       });
 
       interval = setInterval(() => {
-        setSecondsLeft((prev) => {
+        setSecondsLeft(prev => {
           if (prev <= 1) {
             setTimerDone(true);
             if (interval) clearInterval(interval);
@@ -65,6 +66,7 @@ let interval: number | null = null;
 
   const handleAccept = async () => {
     if (!checked || !isAtBottom || !timerDone || saving) return;
+
     try {
       setSaving(true);
       onAccepted();
@@ -77,6 +79,7 @@ let interval: number | null = null;
     const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
 
     const paddingToBottom = 16;
+
     const reachedBottom =
       layoutMeasurement.height + contentOffset.y >=
       contentSize.height - paddingToBottom;
@@ -84,8 +87,7 @@ let interval: number | null = null;
     if (reachedBottom && !isAtBottom) setIsAtBottom(true);
   };
 
-  const bottomEnabled = isAtBottom; 
-
+  const bottomEnabled = isAtBottom;
   const canAccept = checked && isAtBottom && timerDone && !saving;
 
   return (
@@ -98,21 +100,19 @@ let interval: number | null = null;
     >
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: colors.card }]}>
+          
+          {/* HEADER */}
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>
               {t('eula.title')}
             </Text>
+
             <Text style={[styles.subtitle, { color: colors.text + 'AA' }]}>
               {t('eula.subtitle')}
             </Text>
-
-            <Text style={[styles.timerText, { color: colors.text + 'AA' }]}>
-              {timerDone
-                ? t('eula.timerDone')
-                : t('eula.timerWait', { seconds: secondsLeft })}
-            </Text>
           </View>
 
+          {/* EULA TEXT */}
           <ScrollView
             ref={scrollRef}
             style={styles.textContainer}
@@ -126,6 +126,7 @@ let interval: number | null = null;
             </Text>
           </ScrollView>
 
+          {/* BOTTOM AREA */}
           <View
             style={[
               styles.bottomArea,
@@ -136,18 +137,17 @@ let interval: number | null = null;
             ]}
             pointerEvents={bottomEnabled ? 'auto' : 'none'}
           >
+            {/* CHECKBOX */}
             <Pressable
               style={styles.checkboxRow}
-              onPress={() => setChecked((p) => !p)}
+              onPress={() => setChecked(p => !p)}
             >
               <View
                 style={[
                   styles.checkbox,
                   {
                     borderColor: colors.primary,
-                    backgroundColor: checked
-                      ? colors.primary
-                      : 'transparent',
+                    backgroundColor: checked ? colors.primary : 'transparent',
                   },
                 ]}
               >
@@ -159,6 +159,16 @@ let interval: number | null = null;
               </Text>
             </Pressable>
 
+            {/* TIMER */}
+            <View style={styles.timerContainer}>
+              <Text style={[styles.timerText, { color: colors.text + 'AA' }]}>
+                {timerDone
+                  ? t('eula.timerDone')
+                  : t('eula.timerWait', { seconds: secondsLeft })}
+              </Text>
+            </View>
+
+            {/* ACCEPT BUTTON */}
             <Pressable
               onPress={handleAccept}
               disabled={!canAccept}
@@ -190,6 +200,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: Platform.OS === 'android' ? 10 : 0,
   },
+
   card: {
     width: '100%',
     maxWidth: 380,
@@ -204,16 +215,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 10,
   },
-  header: { marginBottom: 10 },
-  title: { fontFamily: Fonts.bold, fontSize: 18, textAlign: 'center' },
-  subtitle: {
-    marginTop: 6,
+
+  header: {
+    marginBottom: 10,
+  },
+
+  title: {
     fontFamily: Fonts.bold,
-    fontSize: 12,
+    fontSize: 18,
     textAlign: 'center',
   },
-  timerText: {
-    marginTop: 8,
+
+  subtitle: {
+    marginTop: 6,
     fontFamily: Fonts.bold,
     fontSize: 12,
     textAlign: 'center',
@@ -223,7 +237,12 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 16,
   },
-  textContent: { paddingHorizontal: 4, paddingBottom: 10 },
+
+  textContent: {
+    paddingHorizontal: 4,
+    paddingBottom: 10,
+  },
+
   text: {
     fontFamily: Fonts.regular,
     fontSize: 13,
@@ -231,12 +250,16 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
 
-  bottomArea: { marginTop: 10 },
+  bottomArea: {
+    marginTop: 10,
+  },
+
   checkboxRow: {
     flexDirection: 'row',
     marginBottom: 10,
     alignItems: 'center',
   },
+
   checkbox: {
     width: 20,
     height: 20,
@@ -246,17 +269,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 8,
   },
+
   checkboxInner: {
     width: 11,
     height: 11,
     backgroundColor: '#fff',
     borderRadius: 3,
   },
-  checkboxText: { flex: 1, fontFamily: Fonts.bold, fontSize: 12 },
+
+  checkboxText: {
+    flex: 1,
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+  },
+
+  timerContainer: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+
+  timerText: {
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+  },
+
   acceptBtn: {
     borderRadius: 999,
     paddingVertical: 11,
     alignItems: 'center',
   },
-  acceptText: { fontFamily: Fonts.bold, color: '#000', fontSize: 14 },
+
+  acceptText: {
+    fontFamily: Fonts.bold,
+    color: '#000',
+    fontSize: 14,
+  },
 });

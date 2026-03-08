@@ -37,8 +37,16 @@ function formatPrice(n?: number | string, currency?: string) {
 }
 
 export default function ProductCard({ item, selectable, selected, onToggleSelect }: Props) {
-  const { colors } = useAppTheme(); // 🎨 TEMA BURADA
+  const { colors } = useAppTheme();
   const [isFav, setIsFav] = useState(false);
+
+  const platformLogos: Record<string, any> = {
+  trendyol: require('../assets/trendyol.png'),
+  amazon: require('../assets/amazon.png'),
+  n11: require('../assets/n11.png'),
+};
+const platformKey = item.platformName?.toLowerCase();
+const platformLogo = platformKey ? platformLogos[platformKey] : undefined;
 
   useEffect(() => {
     (async () => setIsFav(await isFavorite(item.productUrl)))();
@@ -139,17 +147,27 @@ export default function ProductCard({ item, selectable, selected, onToggleSelect
           </Text>
         )}
 
-        <View style={s.footer}>
-          <Text style={[s.price, { color: colors.text }]}>
-            {formatPrice(item.price, item.currency)}
-          </Text>
-          {!!item.platformName && (
-            <Text style={[s.platform, { color: colors.primary }]}>
-              {item.platformName}
-            </Text>
-          )}
-        </View>
+       <View style={s.footer}>
+  <Text style={[s.price, { color: colors.text }]}>
+    {formatPrice(item.price, item.currency)}
+  </Text>
 
+  {!!item.platformName && (
+    <View style={s.platformContainer}>
+      {platformLogo && (
+        <Image
+          source={platformLogo}
+          style={s.platformLogo}
+          resizeMode="contain"
+        />
+      )}
+
+      <Text style={[s.platform, { color: colors.primary }]}>
+        {item.platformName}
+      </Text>
+    </View>
+  )}
+</View>
         {!selectable && (
           <View
             style={[
@@ -250,4 +268,14 @@ const s = StyleSheet.create({
     fontWeight: '700',
     fontSize: 12,
   },
+  platformContainer: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 6,
+},
+
+platformLogo: {
+  width: 18,
+  height: 18,
+},
 });
