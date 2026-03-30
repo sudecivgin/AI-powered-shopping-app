@@ -138,7 +138,7 @@ export const OnboardingSlider: React.FC<SliderProps> = ({
             key={i}
             style={[
               styles.dot,
-              { backgroundColor: i === currentStep ? colors.primary : colors.card },
+              { backgroundColor: i === currentStep ? colors.primary : colors.text },
             ]}
           />
         ))}
@@ -262,9 +262,9 @@ const styles = StyleSheet.create({
   },
 
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 12,
+    height: 12,
+    borderRadius: 7,
     backgroundColor: '#6b7280',
   },
 

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useCallback } from "react";
 import { AppState, AppStateStatus } from "react-native";
-import { getLocalLLMCompareResult } from "../services/jobQueue";
+import { getCloudLLMCompareResult, getLocalLLMCompareResult } from "../services/jobQueue";
 import { useJobStore } from "../stores/jobStore";
 import { showMessage } from "react-native-flash-message";
 import Fonts from "../constants/Fonts";
 import { RFValue } from "react-native-responsive-fontsize";
+import { getLlmMode } from "../services/llm";
 
 type Options = {
   intervalMs?: number;
@@ -12,11 +13,16 @@ type Options = {
 };
 
 export function useJobPolling(options: Options = {}) {
-  console.log("useJobPolling hook render ✅");
-
   const { intervalMs = 4000, stopWhenCompleted = true } = options;
 
-  const { jobId, status, setStatus, setResult, setError } = useJobStore();
+  // ✅ Zustand selector ile subscribe
+  const jobId = useJobStore((s) => s.jobId);
+  const status = useJobStore((s) => s.status);
+  const setStatus = useJobStore((s) => s.setStatus);
+  const setResult = useJobStore((s) => s.setResult);
+  const setError = useJobStore((s) => s.setError);
+  const setSessionId = useJobStore((s) => s.setSessionId);
+
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const pendingNotifiedRef = useRef(false);
@@ -31,25 +37,31 @@ export function useJobPolling(options: Options = {}) {
   };
 
   const poll = useCallback(async () => {
-    console.log("POLL TICK ✅", { jobId, status });
     if (!jobId) return;
 
     try {
-      const data = await getLocalLLMCompareResult(jobId);
+      const mode = getLlmMode();
+
+      const data =
+        mode === "cloud"
+          ? await getCloudLLMCompareResult(jobId)
+          : await getLocalLLMCompareResult(jobId);
 
       console.log("POLL =>", jobId, data.status, {
         hasResult: !!data.result,
         sessionId: data.sessionId,
       });
 
-      if (data.status !== status) setStatus(data.status);
+      if (data.status !== status) {
+        setStatus(data.status);
+      }
 
       if (data.status === "pending" && !pendingNotifiedRef.current) {
         pendingNotifiedRef.current = true;
 
         showMessage({
           message: "İşlem sıraya alındı ⏳",
-          description: "İşleminiz kuyruğa eklendi. Başlayınca bilgilendireceğiz.",
+          description: "İşleminiz kuyruğa eklendi.",
           type: "info",
           floating: true,
           titleStyle: { fontFamily: Fonts.bold, fontSize: RFValue(13) },
@@ -62,7 +74,7 @@ export function useJobPolling(options: Options = {}) {
 
         showMessage({
           message: "İşlem işleniyor 🧠",
-          description: "Analiz devam ediyor. Tamamlandığında sizi bilgilendireceğiz.",
+          description: "Analiz devam ediyor.",
           type: "info",
           floating: true,
           titleStyle: { fontFamily: Fonts.bold, fontSize: RFValue(13) },
@@ -70,7 +82,12 @@ export function useJobPolling(options: Options = {}) {
         });
       }
 
+      // ✅ COMPLETED
       if (data.status === "completed") {
+        if (data.sessionId) {
+          setSessionId(data.sessionId);
+        }
+
         setResult(data);
 
         showMessage({
@@ -106,10 +123,10 @@ export function useJobPolling(options: Options = {}) {
         runningNotifiedRef.current = false;
 
         if (stopWhenCompleted) stopPolling();
-        return;
       }
     } catch (e: any) {
-      console.log("POLL ERROR ❌", e?.message, e?.response?.data);
+      console.log("POLL ERROR ❌", e?.message);
+
       setError(e?.message ?? "Sorgulama sırasında bir hata oluştu.");
 
       pendingNotifiedRef.current = false;
@@ -117,18 +134,12 @@ export function useJobPolling(options: Options = {}) {
 
       if (stopWhenCompleted) stopPolling();
     }
-  }, [jobId, status, setStatus, setResult, setError, stopWhenCompleted]);
+  }, [jobId, status, setStatus, setResult, setError, setSessionId, stopWhenCompleted]);
 
   useEffect(() => {
-    console.log("useJobPolling effect ✅", { jobId, status });
-
-    pendingNotifiedRef.current = false;
-    runningNotifiedRef.current = false;
-
     const canPoll = !!jobId && status !== "completed" && status !== "failed";
 
     const startPolling = () => {
-      console.log("START_POLLING?", { jobId, status, canPoll });
       if (!timerRef.current && canPoll) {
         poll();
         timerRef.current = setInterval(poll, intervalMs);

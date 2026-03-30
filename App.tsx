@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { StatusBar, Platform, View, StyleSheet } from "react-native";
 import {
   SafeAreaProvider,
@@ -21,10 +21,17 @@ import axios from "axios";
 import { ThemeProvider, useAppTheme } from "./src/theme/ThemeContext";
 import { LanguageProvider } from "./src/context/LanguageContext";
 
+/* EKLENEN IMPORTLAR */
+import NetInfo from "@react-native-community/netinfo";
+import NoConnectionModal from "./src/components/modal/NoConnectionModal";
+
 function Root() {
   const { theme, colors } = useAppTheme();
   const isDark = theme === "dark";
   const insets = useSafeAreaInsets();
+
+  /* EKLENEN STATE */
+  const [isConnected, setIsConnected] = useState(true);
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -71,6 +78,18 @@ function Root() {
         console.log("FCM init failed:", e?.message);
       }
     })();
+  }, []);
+
+  /* EKLENEN INTERNET LISTENER */
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      const connected =
+        state.isConnected && state.isInternetReachable !== false;
+
+      setIsConnected(!!connected);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const navigationTheme = isDark
@@ -120,6 +139,9 @@ function Root() {
           titleStyle={{ marginTop: 0 }}
         />
       </View>
+
+      {/* EKLENEN MODAL */}
+      <NoConnectionModal visible={!isConnected} />
     </>
   );
 }
@@ -140,7 +162,7 @@ const styles = StyleSheet.create({
   flashHost: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 999999,
-    elevation: 999999, 
+    elevation: 999999,
   },
   flash: {
     zIndex: 999999,

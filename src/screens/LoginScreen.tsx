@@ -15,7 +15,6 @@ import {
   ActivityIndicator,
 } from "react-native";
 import EulaModal from '../constants/modals/EulaModals';
-
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigation";
@@ -32,6 +31,7 @@ import {
 import auth from "@react-native-firebase/auth";
 import { useAppTheme } from "../theme/ThemeContext";
 import { useTranslation } from "react-i18next";
+import { registerUserToBackend } from "../services/userService";
 
 type Props = {
   initialTab?: "login" | "signup";
@@ -43,6 +43,7 @@ type Props = {
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Login">;
 
+const AppLogo = require("../assets/icons/logo.png");
 const CARD_BG = "rgba(16,24,32,0.85)";
 const GoogleIcon = require("../assets/icons/google.png");
 const FIELD_BG = "#1d2a3a";
@@ -218,49 +219,35 @@ const [showEula, setShowEula] = useState(true);
     return true;
   };
 
-  const handleLogin = async () => {
-    if (!ensureTermsAccepted()) return;
-    if (loading || !canLogin) return;
-    try {
-      setLoading(true);
-      onLogin?.(email.trim(), password);
-      await fbLogin({ email: email.trim(), password });
-      goToWelcome();
-    } catch (e: any) {
-      Alert.alert(t("loginError"), mapFirebaseError(e));
-      console.log("fbLogin error", e);
-    } finally {
-      setLoading(false);
-    }
-  };
+ const handleLogin = async () => {
+  if (!ensureTermsAccepted()) return;
+  if (loading || !canLogin) return;
+  try {
+    setLoading(true);
+    await fbLogin({ email: email.trim(), password });
+    await registerUserToBackend(email.trim()); // ← EKLE
+    goToWelcome();
+  } catch (e: any) {
+    Alert.alert(t("loginError"), mapFirebaseError(e));
+  } finally {
+    setLoading(false);
+  }
+};
 
-  const handleRegister = async () => {
-    if (!ensureTermsAccepted()) return;
-    if (!canSignup || loading) return;
-    try {
-      setLoading(true);
-      onRegister?.({ email: email.trim(), password });
-
-      if (!EMAIL_RE.test(email.trim())) {
-        Alert.alert(t("signUpError"), t("emailInvalid"));
-        return;
-      }
-      const methods = await auth().fetchSignInMethodsForEmail(email.trim());
-      if (methods.length > 0) {
-        Alert.alert(t("signUpError"), t("emailAlreadyRegistered"));
-        setEmailTaken(true);
-        return;
-      }
-
-      await fbRegister({ email: email.trim(), password });
-      goToWelcome();
-    } catch (e: any) {
-      Alert.alert(t("signUpError"), mapFirebaseError(e));
-      console.log("fbRegister error", e);
-    } finally {
-      setLoading(false);
-    }
-  };
+ const handleRegister = async () => {
+  if (!ensureTermsAccepted()) return;
+  if (!canSignup || loading) return;
+  try {
+    setLoading(true);
+    await fbRegister({ email: email.trim(), password });
+    await registerUserToBackend(email.trim()); // ← EKLE
+    goToWelcome();
+  } catch (e: any) {
+    Alert.alert(t("signUpError"), mapFirebaseError(e));
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleForgotPassword = async () => {
     try {
@@ -316,6 +303,7 @@ const [showEula, setShowEula] = useState(true);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+    
       <StatusBar
         barStyle={theme === "dark" ? "light-content" : "dark-content"}
       />
@@ -342,15 +330,38 @@ const [showEula, setShowEula] = useState(true);
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.card,
-              },
-            ]}
-          >
+         
+            <View style={[styles.card, {
+  backgroundColor: colors.card,
+  borderColor: colors.card,
+}]}>
+
+  {/* 🔥 LOGO + APP NAME */}
+ <View style={{ 
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  marginBottom: 16,
+  gap: 8
+}}>
+<Image
+  source={AppLogo}
+  style={{ 
+    width: 50, 
+  
+    height: 50,
+  }}
+  resizeMode="contain"
+/>
+  <Text style={{ 
+    color: colors.text, 
+    fontSize: 30, 
+    fontFamily: Fonts.semiBold, 
+  }}>
+    
+    PRISLY
+  </Text>
+</View>
             {/* Tabs */}
             <View
               style={[

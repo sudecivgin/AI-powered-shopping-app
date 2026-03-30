@@ -15,16 +15,14 @@ export type StartComparePayload = {
   products: LocalLLMProductPayload[];
 };
 
+// ✅ YENİ: Cloud LLM URL payload tipi
+export type StartCloudComparePayload = {
+  urls: string[]; // URL array
+};
+
 export type StartJobResponse = {
   jobId: string;
   status?: JobStatus;
-};
-
-type ApiResponse<T> = {
-  sessionId?: string | null;
-  data?: T;
-  durationMs?: number;
-  message?: string;
 };
 
 export type JobResultResponse = {
@@ -35,85 +33,65 @@ export type JobResultResponse = {
   errorMessage?: string;
 };
 
-/**
- * ✅ JOB BAŞLAT (LOCAL LLM)
- * .NET: POST /api/ProductCompare/localllmcompare
- * returns: ApiResponse { sessionId:null, data:{ jobId, status } }
- */
+// ─────────────────────────────────────────────
+// LOCAL LLM
+// ─────────────────────────────────────────────
+
 export const startLocalLLMCompare = async (
   payload: StartComparePayload
 ): Promise<StartJobResponse> => {
-  const resp = await api.post<ApiResponse<StartJobResponse>>(
-    "/api/ProductCompare/localllmcompare",
-    payload
-  );
+  const resp = await api.post("/api/ProductCompare/localllmcompare", payload);
+  console.log("LOCAL_LLM_START_RESPONSE:", resp.data);
 
-  const inner = resp.data?.data;
+  const jobId = resp.data?.jobId ?? resp.data?.data?.jobId;
+  if (!jobId) throw new Error("Job başlatma cevabı beklenen formatta değil (jobId yok).");
 
-  if (!inner?.jobId) {
-    console.log("START_LOCAL_JOB_BAD_RESPONSE:", resp.data);
-    throw new Error("Job başlatma cevabı beklenen formatta değil (jobId yok).");
-  }
-
-  return inner;
+  return { jobId, status: resp.data?.status ?? "pending" };
 };
 
-/**
- * ✅ JOB RESULT (POLL)
- * .NET: GET /api/ProductCompare/localllmcompare/result/{jobId}
- *
- * - pending/running: ApiResponse { data: { status, result?, error? } }
- * - completed:      ApiResponse { sessionId: "...", data: <FINAL_JSON> }
- */
 export const getLocalLLMCompareResult = async (
   jobId: string
 ): Promise<JobResultResponse> => {
-  const resp = await api.get<ApiResponse<any>>(
-    `/api/ProductCompare/localllmcompare/result/${jobId}`
-  );
+  const resp = await api.get(`/api/ProductCompare/localllmcompare/${jobId}`);
+  const body = resp.data ?? {};
 
-  const wrapperSessionId = resp.data?.sessionId ?? undefined;
-  const inner = resp.data?.data;
+  return {
+    jobId: body.jobId ?? jobId,
+    status: (body.status ?? body.Status ?? "running").toLowerCase() as JobStatus,
+    sessionId: body.sessionId ?? body.SessionId ?? undefined,
+    result: body.data ?? body.result ?? body.Result ?? undefined,
+    errorMessage: body.errorMessage ?? body.ErrorMessage ?? body.error ?? body.Error ?? undefined,
+  };
+};
 
-  if (inner == null) {
-    return { jobId, status: "running", sessionId: wrapperSessionId };
-  }
+// ─────────────────────────────────────────────
+// CLOUD LLM
+// ─────────────────────────────────────────────
 
-  const rawStatus =
-    inner.status ?? inner.Status ?? inner.jobStatus ?? inner.JobStatus ?? null;
+// ✅ payload tipi StartCloudComparePayload olarak değişti (URL array)
+export const startCloudLLMCompare = async (
+  payload: StartCloudComparePayload
+): Promise<StartJobResponse> => {
+  const resp = await api.post("/api/ProductCompare/cloudllmcompare", payload);
+  console.log("CLOUD_LLM_START_RESPONSE:", resp.data);
 
-  if (typeof rawStatus === "string") {
-    const normalizedStatus = String(rawStatus).toLowerCase() as JobStatus;
+  const jobId = resp.data?.jobId ?? resp.data?.data?.jobId;
+  if (!jobId) throw new Error("Cloud LLM job başlatma cevabı beklenen formatta değil (jobId yok).");
 
-    const result =
-      inner.result ?? inner.Result ?? inner.data ?? inner.Data ?? undefined;
+  return { jobId, status: resp.data?.status ?? "pending" };
+};
 
-    const errorMessage =
-      inner.errorMessage ??
-      inner.ErrorMessage ??
-      inner.error ??
-      inner.Error ??
-      inner.message ??
-      inner.Message ??
-      undefined;
+export const getCloudLLMCompareResult = async (
+  jobId: string
+): Promise<JobResultResponse> => {
+  const resp = await api.get(`/api/ProductCompare/cloudllmcompare/${jobId}`);
+  const body = resp.data ?? {};
 
-    return {
-      jobId,
-      status: normalizedStatus || "running",
-      sessionId: wrapperSessionId ?? inner.sessionId ?? inner.SessionId,
-      result,
-      errorMessage,
-    };
-  }
-
-  if (wrapperSessionId) {
-    return {
-      jobId,
-      status: "completed",
-      sessionId: wrapperSessionId,
-      result: inner,
-    };
-  }
-
-  return { jobId, status: "running", sessionId: wrapperSessionId };
+  return {
+    jobId: body.jobId ?? jobId,
+    status: (body.status ?? body.Status ?? "running").toLowerCase() as JobStatus,
+    sessionId: body.sessionId ?? body.SessionId ?? undefined,
+    result: body.data ?? body.result ?? body.Result ?? undefined,
+    errorMessage: body.errorMessage ?? body.ErrorMessage ?? body.error ?? body.Error ?? undefined,
+  };
 };
