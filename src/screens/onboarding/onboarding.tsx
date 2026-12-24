@@ -13,14 +13,13 @@ import {
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useNavigation } from '@react-navigation/native';
 import LottieView from 'lottie-react-native';
-
 import Fonts from '../../constants/Fonts';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
+
 const { width: SW } = Dimensions.get('window');
 const R = { padX: 0.064, btn: 0.195, kicker: 0.038, rowFromBtn: 0.26 } as const;
 const P = Math.round(SW * R.padX);
-
 const BTN = 106.74;
 const EDGE = 90;
 const GAP = 6.869;

@@ -101,7 +101,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: colors.card }]}>
           
-          {/* HEADER */}
+
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>
               {t('eula.title')}
@@ -112,7 +112,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
             </Text>
           </View>
 
-          {/* EULA TEXT */}
+   
           <ScrollView
             ref={scrollRef}
             style={styles.textContainer}
@@ -126,7 +126,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
             </Text>
           </ScrollView>
 
-          {/* BOTTOM AREA */}
+    
           <View
             style={[
               styles.bottomArea,
@@ -137,7 +137,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
             ]}
             pointerEvents={bottomEnabled ? 'auto' : 'none'}
           >
-            {/* CHECKBOX */}
+   
             <Pressable
               style={styles.checkboxRow}
               onPress={() => setChecked(p => !p)}
@@ -159,7 +159,7 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
               </Text>
             </Pressable>
 
-            {/* TIMER */}
+   
             <View style={styles.timerContainer}>
               <Text style={[styles.timerText, { color: colors.text + 'AA' }]}>
                 {timerDone
@@ -168,7 +168,6 @@ const EulaModal: React.FC<EulaModalProps> = ({ visible, onAccepted }) => {
               </Text>
             </View>
 
-            {/* ACCEPT BUTTON */}
             <Pressable
               onPress={handleAccept}
               disabled={!canAccept}

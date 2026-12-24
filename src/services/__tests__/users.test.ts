@@ -1,5 +1,3 @@
-// src/services/__tests__/users.test.ts
-
 jest.mock('../../lib/api', () => ({
   api: { get: jest.fn() },
 }));

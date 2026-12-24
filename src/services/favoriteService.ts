@@ -1,7 +1,7 @@
 import { api } from "../lib/api";
 import type { BackendProduct } from "../types/product";
 
-// 🔥 MAPPING FONKSİYONU (BURAYA EKLE)
+
 function mapToBackendProduct(item: any): BackendProduct {
   console.log("FULL:", item);
   return {
@@ -23,7 +23,7 @@ productPlatformId:
   };
 }
 
-// 🔥 FAVORİLERİ ÇEK
+
 export async function getFavorites(): Promise<BackendProduct[]> {
 const res = await api.get("/api/favorite");
   console.log("RAW FAVORITES:", res.data);
@@ -33,7 +33,7 @@ const res = await api.get("/api/favorite");
     Array.isArray(res.data?.data) ? res.data.data :
     [];
 
-  // 🔥 EN KRİTİK SATIR
+
   const mapped = rawList.map(mapToBackendProduct);
 
   console.log("MAPPED FAVORITES:", mapped);
@@ -41,7 +41,7 @@ const res = await api.get("/api/favorite");
   return mapped;
 }
 
-// 🔥 FAVORİ EKLE
+
 export async function addFavorite(productPlatformId: string, productUrl?: string) {
   // Eğer ID undefined ise URL'den parse et
   let finalId = productPlatformId;
@@ -60,6 +60,8 @@ export async function addFavorite(productPlatformId: string, productUrl?: string
   try {
     const res = await api.post("/api/favorite/toggle", {
       ProductPlatformId: finalId,
+            ProductUrl: productUrl,  
+
     });
     console.log("addFavorite success:", res.data);
     return res.data;
@@ -69,12 +71,11 @@ export async function addFavorite(productPlatformId: string, productUrl?: string
   }
 }
 
-// 🔥 FAVORİ SİL
+
 export async function removeFavorite(favoriteId: string) {
   await api.delete(`/api/favorite/${favoriteId}`);
 }
 
-// 🔥 CATEGORY (arka planda çalışır)
 export async function categorizeFavorites() {
   try {
     await api.post("/api/favorite/categorize");

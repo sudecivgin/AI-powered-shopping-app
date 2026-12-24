@@ -15,7 +15,7 @@ export function normalizeInput(v: string) {
     u.search = "";
     if (u.pathname.endsWith("/")) u.pathname = u.pathname.slice(0, -1);
     if (u.protocol === "http:") u.protocol = "https:";
-    return u.toString();
+    return u.toString().replace(/\/$/, "");
   } catch {
     return s;
   }
@@ -26,18 +26,18 @@ const PATHS = {
   recent: "/api/SearchHistory/recent", 
 } as const;
 
-const safe = (v: any) => {
+export const safe = (v: any) => {
   try { return typeof v === "string" ? v : JSON.stringify(v); }
   catch { return String(v); }
 };
 
-const fullUrlFromApi = (path: string) => {
+export const fullUrlFromApi = (path: string) => {
   const base = (api.defaults.baseURL ?? "").replace(/\/+$/, "");
   const p = path.startsWith("/") ? path : `/${path}`;
   return `${base}${p}`;
 };
 
-const fullUrlFromError = (err: AxiosError) => {
+export const fullUrlFromError = (err: AxiosError) => {
   const base = (err.config?.baseURL ?? "").replace(/\/+$/, "");
   const url  = err.config?.url ?? "";
   if (/^https?:\/\//i.test(url)) return url;

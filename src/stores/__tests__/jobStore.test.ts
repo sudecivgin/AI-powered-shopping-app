@@ -1,8 +1,6 @@
-// src/stores/__tests__/jobStore.test.ts
-
 import { useJobStore } from '../jobStore';
 
-// Her testten önce store'u sıfırla
+
 beforeEach(() => {
   useJobStore.getState().reset();
 });

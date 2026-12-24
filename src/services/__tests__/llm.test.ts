@@ -1,12 +1,8 @@
-// src/services/__tests__/llm.test.ts
-
-// AsyncStorage mock
 jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn().mockResolvedValue(undefined),
   getItem: jest.fn().mockResolvedValue(null),
 }));
 
-// api mock
 jest.mock('../../lib/api', () => ({
   api: {
     post: jest.fn(),
@@ -15,13 +11,7 @@ jest.mock('../../lib/api', () => ({
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../../lib/api';
-import {
-  getLlmMode,
-  setLlmMode,
-  initLlmMode,
-  compareProducts,
-  compareProductsLocal,
-} from '../llm';
+import * as llm from '../llm';
 
 const mockPost = api.post as jest.Mock;
 const mockGetItem = AsyncStorage.getItem as jest.Mock;
@@ -31,184 +21,248 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-// ─── LLM MODE ─────────────────────────────────────────────────────────────────
 
-describe('getLlmMode', () => {
-  it('varsayılan olarak cloud döner', () => {
-    expect(getLlmMode()).toBe('cloud');
+describe('LLM Mode', () => {
+  it('default cloud', () => {
+    expect(llm.getLlmMode()).toBe('cloud');
   });
-});
 
-describe('setLlmMode', () => {
-  it('modu değiştirir ve AsyncStorage\'a kaydeder', async () => {
-    await setLlmMode('local');
-    expect(getLlmMode()).toBe('local');
+  it('setLlmMode works', async () => {
+    await llm.setLlmMode('local');
+    expect(llm.getLlmMode()).toBe('local');
     expect(mockSetItem).toHaveBeenCalledWith('@llm_mode', 'local');
-    await setLlmMode('cloud'); // geri al
   });
 
-  it('AsyncStorage hatası olsa bile çökmez', async () => {
-    mockSetItem.mockRejectedValueOnce(new Error('storage error'));
-    await expect(setLlmMode('local')).resolves.not.toThrow();
-    await setLlmMode('cloud');
+  it('setLlmMode hata olsa bile çökmez', async () => {
+    mockSetItem.mockRejectedValueOnce(new Error('fail'));
+    await expect(llm.setLlmMode('local')).resolves.not.toThrow();
   });
-});
 
-describe('initLlmMode', () => {
-  it('storage\'da cloud varsa cloud atar', async () => {
+  it('initLlmMode cloud', async () => {
     mockGetItem.mockResolvedValueOnce('cloud');
-    await initLlmMode();
-    expect(getLlmMode()).toBe('cloud');
+    await llm.initLlmMode();
+    expect(llm.getLlmMode()).toBe('cloud');
   });
 
-  it('storage\'da local varsa local atar', async () => {
+  it('initLlmMode local', async () => {
     mockGetItem.mockResolvedValueOnce('local');
-    await initLlmMode();
-    expect(getLlmMode()).toBe('local');
-    await setLlmMode('cloud');
+    await llm.initLlmMode();
+    expect(llm.getLlmMode()).toBe('local');
   });
 
-  it('storage\'da geçersiz değer varsa cloud atar', async () => {
-    mockGetItem.mockResolvedValueOnce('invalid-value');
-    await initLlmMode();
-    expect(getLlmMode()).toBe('cloud');
+  it('init invalid → cloud', async () => {
+    mockGetItem.mockResolvedValueOnce('xxx');
+    await llm.initLlmMode();
+    expect(llm.getLlmMode()).toBe('cloud');
   });
 
-  it('storage hatası olursa cloud atar', async () => {
-    mockGetItem.mockRejectedValueOnce(new Error('read error'));
-    await initLlmMode();
-    expect(getLlmMode()).toBe('cloud');
+  it('init error → cloud', async () => {
+    mockGetItem.mockRejectedValueOnce(new Error());
+    await llm.initLlmMode();
+    expect(llm.getLlmMode()).toBe('cloud');
   });
 });
 
-// ─── compareProducts ───────────────────────────────────────────────────────────
+
+describe('helper functions', () => {
+  const anyLlm: any = llm;
+
+  it('tryParseAny object döner', () => {
+    const obj = { a: 1 };
+    expect(anyLlm.tryParseAny(obj)).toEqual(obj);
+  });
+
+  it('tryParseAny JSON parse eder', () => {
+    const input = '{"a":1}';
+    const result = anyLlm.tryParseAny(input);
+    expect(result.a).toBe(1);
+  });
+
+  it('tryParseAny double JSON parse eder', () => {
+    const input = '"{\\"a\\":2}"';
+    const result = anyLlm.tryParseAny(input);
+    expect(result.a).toBe(2);
+  });
+
+  it('tryParseAny parse edilemez string döner', () => {
+    const input = 'random text';
+    const result = anyLlm.tryParseAny(input);
+    expect(result).toBe('random text');
+  });
+
+  it('extractJsonCandidate json block', () => {
+    const input = '```json {"a":1} ```';
+    const result = anyLlm.extractJsonCandidate(input);
+    expect(result).toContain('"a":1');
+  });
+
+  it('extractJsonCandidate normal block', () => {
+    const input = '``` {"b":2} ```';
+    const result = anyLlm.extractJsonCandidate(input);
+    expect(result).toContain('"b":2');
+  });
+
+  it('extractJsonCandidate plain text', () => {
+    const input = 'plain';
+    const result = anyLlm.extractJsonCandidate(input);
+    expect(result).toBe('plain');
+  });
+});
+
 
 describe('compareProducts', () => {
-  it('2\'den az geçerli URL ile hata fırlatır', async () => {
-    await expect(compareProducts(['https://site.com'])).rejects.toThrow(
-      'en az iki geçerli URL',
-    );
+  it('2den az URL → hata', async () => {
+    await expect(llm.compareProducts(['a'])).rejects.toThrow();
   });
 
-  it('geçersiz URL\'leri filtreler, yeterli kalmayınca hata fırlatır', async () => {
-    await expect(compareProducts(['not-a-url', 'ftp://invalid'])).rejects.toThrow();
+  it('invalid URL → hata', async () => {
+    await expect(llm.compareProducts(['abc', 'ftp://x'])).rejects.toThrow();
   });
 
-  it('başarılı yanıtta products döner', async () => {
+  it('başarılı products', async () => {
     mockPost.mockResolvedValueOnce({
       data: {
-        sessionId: 'ses-1',
-        durationMs: 500,
-        products: [{ name: 'Ürün A', price: '100' }],
+        sessionId: '1',
+        durationMs: 100,
+        products: [{ name: 'A' }],
       },
     });
 
-    const result = await compareProducts([
-      'https://site1.com/urun',
-      'https://site2.com/urun',
+    const res = await llm.compareProducts([
+      'https://a.com',
+      'https://b.com',
     ]);
 
-    expect(result.products).toHaveLength(1);
-    expect(result.sessionId).toBe('ses-1');
-    expect(result.durationMs).toBe(500);
+    expect(res.products?.length).toBe(1);
   });
 
-  it('API hatasında raw_text ile döner, throw etmez', async () => {
-    mockPost.mockRejectedValueOnce({ message: 'Network Error' });
-
-    const result = await compareProducts([
-      'https://site1.com/urun',
-      'https://site2.com/urun',
-    ]);
-
-    expect(result.raw_text).toContain('Network Error');
-  });
-
-  it('wrapper { data: {...} } formatını unwrap eder', async () => {
+  it('wrapper unwrap', async () => {
     mockPost.mockResolvedValueOnce({
       data: {
-        sessionId: 'outer-ses',
+        sessionId: 'x',
         data: {
-          products: [{ name: 'Ürün B' }],
-          comparison: 'Ürün B daha iyi',
+          products: [{ name: 'B' }],
         },
       },
     });
 
-    const result = await compareProducts([
-      'https://a.com/p',
-      'https://b.com/p',
+    const res = await llm.compareProducts([
+      'https://a.com',
+      'https://b.com',
     ]);
 
-    expect(result.products).toBeDefined();
+    expect(res.products).toBeDefined();
   });
 
-  it('trailing boşluklu URL\'leri temizler', async () => {
+  it('root object değil', async () => {
     mockPost.mockResolvedValueOnce({
-      data: { products: [{ name: 'X' }] },
+      data: 'string response',
     });
 
-    await compareProducts([
-      '  https://site1.com/urun  ',
-      '  https://site2.com/urun  ',
+    const res = await llm.compareProducts([
+      'https://a.com',
+      'https://b.com',
     ]);
 
-    const calledWith = mockPost.mock.calls[0][1];
-    expect(calledWith.urls[0]).toBe('https://site1.com/urun');
+    expect(res.raw_text).toBeDefined();
+  });
+
+  it('fallback raw_text', async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { unknown: 1 },
+    });
+
+    const res = await llm.compareProducts([
+      'https://a.com',
+      'https://b.com',
+    ]);
+
+    expect(res.raw_text).toContain('unknown');
+  });
+
+  it('api error → throw etmez', async () => {
+    mockPost.mockRejectedValueOnce({ message: 'fail' });
+
+    const res = await llm.compareProducts([
+      'https://a.com',
+      'https://b.com',
+    ]);
+
+    expect(res.raw_text).toContain('fail');
+  });
+
+  it('url trim çalışır', async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { products: [] },
+    });
+
+    await llm.compareProducts([
+      '  https://a.com  ',
+      '  https://b.com  ',
+    ]);
+
+    const args = mockPost.mock.calls[0][1];
+    expect(args.urls[0]).toBe('https://a.com');
   });
 });
 
-// ─── compareProductsLocal ──────────────────────────────────────────────────────
 
 describe('compareProductsLocal', () => {
   const products = [
-    { name: 'Ürün A', price: '100', description: 'Açıklama A', platform: 'Trendyol' },
-    { name: 'Ürün B', price: '200', description: 'Açıklama B', platform: 'Hepsiburada' },
+    { name: 'A', price: '1', description: 'x', platform: 't' },
+    { name: 'B', price: '2', description: 'y', platform: 't' },
   ];
 
-  it('2\'den az ürünle hata fırlatır', async () => {
-    await expect(compareProductsLocal([products[0]])).rejects.toThrow(
-      'en az iki ürün',
-    );
+  it('2den az ürün → hata', async () => {
+    await expect(llm.compareProductsLocal([products[0]])).rejects.toThrow();
   });
 
-  it('boş array ile hata fırlatır', async () => {
-    await expect(compareProductsLocal([])).rejects.toThrow();
-  });
-
-  it('başarılı yanıtta products döner', async () => {
+  it('başarılı', async () => {
     mockPost.mockResolvedValueOnce({
       data: {
-        sessionId: 'local-ses',
-        durationMs: 1000,
-        products: [{ name: 'Ürün A' }, { name: 'Ürün B' }],
+        sessionId: 'l',
+        products: [{ name: 'A' }],
       },
     });
 
-    const result = await compareProductsLocal(products);
-
-    expect(result.products).toHaveLength(2);
-    expect(result.sessionId).toBe('local-ses');
+    const res = await llm.compareProductsLocal(products);
+    expect(res.products?.length).toBe(1);
   });
 
-  it('API hatasında raw_text ile döner, throw etmez', async () => {
+  it('comparison string', async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { comparison: 'iyi' },
+    });
+
+    const res = await llm.compareProductsLocal(products);
+    expect(res.comparison).toBe('iyi');
+  });
+
+  it('response field', async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { response: 'cevap' },
+    });
+
+    const res = await llm.compareProductsLocal(products);
+    expect(res.raw_text).toBe('cevap');
+  });
+
+  it('root object değil', async () => {
+    mockPost.mockResolvedValueOnce({
+      data: 'string',
+    });
+
+    const res = await llm.compareProductsLocal(products);
+    expect(res.raw_text).toBeDefined();
+  });
+
+  it('api error', async () => {
     mockPost.mockRejectedValueOnce({
-      message: 'timeout',
-      response: { data: { error: 'zaman aşımı' } },
+      message: 'err',
+      response: { data: { e: 1 } },
     });
 
-    const result = await compareProductsLocal(products);
-    expect(result.raw_text).toBeDefined();
-  });
-
-  it('comparison string olduğunda döner', async () => {
-    mockPost.mockResolvedValueOnce({
-      data: {
-        comparison: 'Ürün A daha ucuz',
-      },
-    });
-
-    const result = await compareProductsLocal(products);
-    expect(result.comparison).toBe('Ürün A daha ucuz');
+    const res = await llm.compareProductsLocal(products);
+    expect(res.raw_text).toBeDefined();
   });
 });

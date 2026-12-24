@@ -12,7 +12,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import auth from '@react-native-firebase/auth';
 import { useTranslation } from 'react-i18next';
-
 import { useAppTheme } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../navigation/AppNavigation';
 import Fonts from '../constants/Fonts';
@@ -23,12 +22,10 @@ const ChangePasswordScreen = () => {
   const { colors } = useAppTheme();
   const navigation = useNavigation<NavProp>();
   const { t } = useTranslation();
-
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newPasswordAgain, setNewPasswordAgain] = useState('');
   const [loading, setLoading] = useState(false);
-
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !newPasswordAgain) {
       Alert.alert(t('warning'), t('changePasswordScreen.fillAllFields'));

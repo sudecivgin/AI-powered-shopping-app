@@ -1,4 +1,3 @@
-// services/userService.ts
 import { api } from "../lib/api";
 
 export async function registerUserToBackend(email: string) {

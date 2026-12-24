@@ -7,27 +7,21 @@ import {
   TouchableOpacity,
   Platform,
   Image,
-    TextInput
-
+  TextInput
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigation';
-
 import { useAppTheme } from '../theme/ThemeContext';
 import Fonts from '../constants/Fonts';
-
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../context/LanguageContext';
-
 import {
   getLlmMode,
   setLlmMode as setLlmModeService,
   type LlmMode,
 } from '../services/llm';
-
 import { api } from '../lib/api';
 import auth from '@react-native-firebase/auth';
 
@@ -163,14 +157,14 @@ const handleIntervalSelect = async (value: number) => {
     intervalHours: hours,
   });
   
- // 🔥 BURASI ÇOK KRİTİK
+
   if (!priceAlertEnabled) {
     console.log('Alert kapalı → API çağrılmadı');
     return;
   }
   try {
     await api.put('/api/users/price-alert', {
-      enabled: priceAlertEnabled,   // 🔥 true/false fark etmez
+      enabled: priceAlertEnabled,  
       intervalHours: hours,
     });
   } catch (e) {
@@ -229,7 +223,6 @@ const handleIntervalSelect = async (value: number) => {
           </TouchableOpacity>
         </View>
 
-        {/* Appearance */}
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
           {t('settings.appearance')}
         </Text>
@@ -361,12 +354,12 @@ const handleIntervalSelect = async (value: number) => {
             </Text>
             <Text style={[styles.rowArrow, { color: mutedTextColor }]}>{'>'}</Text>
           </TouchableOpacity>
-{/* Update Frequency */}
+
 <TouchableOpacity
   style={styles.row}
   onPress={() => {
     setIntervalMenuOpen(prev => !prev);
-    setCustomMode(false); // açılırken resetle
+    setCustomMode(false); 
   }}
 >
   <Text style={[styles.rowText, { color: colors.text }]}>
@@ -393,7 +386,7 @@ const handleIntervalSelect = async (value: number) => {
 {intervalMenuOpen && (
   <View style={[styles.intervalDropdown, { backgroundColor: cardBackground, borderColor }]}>
 
-    {/* ✅ NORMAL SEÇENEKLER */}
+   
     {!customMode && (
       <>
         {intervalOptions.map((option) => (
@@ -410,10 +403,10 @@ const handleIntervalSelect = async (value: number) => {
       </>
     )}
 
-    {/* ✅ CUSTOM MODE */}
+
     {customMode && (
       <>
-        {/* Saat / Gün Toggle */}
+     
         <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
           <TouchableOpacity onPress={() => setIntervalType('hour')}>
             <Text style={{
@@ -432,7 +425,7 @@ const handleIntervalSelect = async (value: number) => {
           </TouchableOpacity>
         </View>
 
-        {/* Input */}
+
         <View style={styles.intervalManualRow}>
           <TextInput
             style={[styles.intervalManualInputText, { color: colors.text }]}
@@ -466,14 +459,14 @@ const handleIntervalSelect = async (value: number) => {
   
 )}
  </View>
-     {/* LLM Preferences */}
+
 <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
   {t('settings.llmPreferences', 'LLM Tercihi')}
 </Text>
 
 <View style={[styles.card, { backgroundColor: cardBackground, borderColor }]}>
 
-  {/* CLOUD */}
+
   <TouchableOpacity
     style={[styles.row, { borderRadius: 12, paddingVertical: 12, borderColor: llmMode === 'cloud' ? primaryColor : borderColor }]}
     onPress={() => handleLlmSelect('cloud')}
@@ -495,7 +488,7 @@ const handleIntervalSelect = async (value: number) => {
   </Text>
 
 
-  {/* LOCAL */}
+
   <View style={{ marginTop: 6 }}>
     <TouchableOpacity
       style={[styles.row, { borderRadius: 12, paddingVertical: 12, borderColor: llmMode === 'local' ? primaryColor : borderColor }]}
@@ -520,7 +513,7 @@ const handleIntervalSelect = async (value: number) => {
 
 </View>
 
-        {/* Security & Privacy */}
+
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
           {t('settings.securityPrivacy')}
         </Text>
@@ -533,7 +526,7 @@ const handleIntervalSelect = async (value: number) => {
           </TouchableOpacity>
         </View>
 
-        {/* Support */}
+
         <Text style={[styles.sectionTitle, { color: mutedTextColor }]}>
           {t('settings.support')}
         </Text>
@@ -552,7 +545,6 @@ const handleIntervalSelect = async (value: number) => {
           </TouchableOpacity>
         </View>
 
-        {/* Logout */}
         <TouchableOpacity
           style={[styles.card, styles.logoutCard, { borderColor, backgroundColor: cardBackground }]}
         >
@@ -566,11 +558,31 @@ const handleIntervalSelect = async (value: number) => {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 },
-  headerTitle: { fontSize: 25, fontFamily: Fonts.semiBold, textAlign: 'center' },
-  container: { flex: 1 },
-  contentContainer: { paddingHorizontal: 16, paddingBottom: 8 },
+  safeArea: {
+    flex: 1,
+  },
+
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 14,
+  },
+
+  headerTitle: {
+    fontSize: 25,
+    fontFamily: Fonts.semiBold,
+    textAlign: "center",
+  },
+
+  container: {
+    flex: 1,
+  },
+
+  contentContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+
   card: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
@@ -578,22 +590,100 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 16,
   },
-  profileRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  avatarImage: { width: 48, height: 48, borderRadius: 24 },
-  avatarText: { color: '#FFFFFF', fontWeight: '600', fontSize: 20, fontFamily: Fonts.semiBold },
-  profileTextContainer: { marginLeft: 12 },
-  profileName: { fontSize: 16, fontWeight: '600', fontFamily: Fonts.semiBold },
-  profileEmail: { fontSize: 13, marginTop: 2, fontFamily: Fonts.semiBold },
-  sectionTitle: { fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 4, fontFamily: Fonts.semiBold },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, justifyContent: 'space-between' },
-  rowText: { fontSize: 15, fontFamily: Fonts.semiBold },
-  rowArrow: { fontSize: 16 },
-  logoutCard: { alignItems: 'center', justifyContent: 'center' },
-  logoutText: { fontSize: 15, fontWeight: '600', fontFamily: Fonts.semiBold },
-  flag: { fontSize: 20, marginRight: 6 },
-  langSelected: { flexDirection: 'row', alignItems: 'center' },
-  langCode: { fontSize: 14, fontFamily: Fonts.semiBold },
+
+  profileRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  avatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+  },
+
+  avatarText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+    fontSize: 20,
+    fontFamily: Fonts.semiBold,
+  },
+
+  profileTextContainer: {
+    marginLeft: 12,
+  },
+
+  profileName: {
+    fontSize: 16,
+    fontWeight: "600",
+    fontFamily: Fonts.semiBold,
+  },
+
+  profileEmail: {
+    fontSize: 13,
+    marginTop: 2,
+    fontFamily: Fonts.semiBold,
+  },
+
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "500",
+    marginBottom: 6,
+    marginTop: 4,
+    fontFamily: Fonts.semiBold,
+  },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    justifyContent: "space-between",
+  },
+
+  rowText: {
+    fontSize: 15,
+    fontFamily: Fonts.semiBold,
+  },
+
+  rowArrow: {
+    fontSize: 16,
+  },
+
+  logoutCard: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  logoutText: {
+    fontSize: 15,
+    fontWeight: "600",
+    fontFamily: Fonts.semiBold,
+  },
+
+  flag: {
+    fontSize: 20,
+    marginRight: 6,
+  },
+
+  langSelected: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  langCode: {
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+  },
+
   langDropdown: {
     marginTop: -4,
     marginBottom: 4,
@@ -603,87 +693,168 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
 
-intervalSelectorText: {
-  fontSize: 13,
-  fontFamily: Fonts.semiBold,
-},
-
-intervalDropdown: {
-  
-  borderRadius: 12,
-  borderWidth: StyleSheet.hairlineWidth,
-  marginBottom: 8,
-  overflow: 'hidden',
-},
-intervalOption: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  paddingVertical: 12,
-  paddingHorizontal: 16,
-},
-intervalSelector: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 6,
-
-  borderWidth: 1.2,
-  borderRadius: 10,
-
-  paddingHorizontal: 11, 
-  paddingVertical: 5,  
-
-  minWidth: 90,  
+  intervalSelectorText: {
+    fontSize: 13,
+    fontFamily: Fonts.semiBold,
   },
-intervalOptionText: {
-  fontSize: 14,
-  fontFamily: Fonts.semiBold,
-},
-intervalManualRow: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  paddingVertical: 8,
-  paddingHorizontal: 16,
-},
 
-intervalManualInput: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  borderWidth: 1.5,
-  borderRadius: 8,
-  paddingHorizontal: 12,
-  paddingVertical: 1,},
+  intervalDropdown: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 8,
+    overflow: "hidden",
+  },
 
-intervalManualInputText: {
-  minWidth: 40,
-  textAlign: 'center',
-  fontSize: 14,
-  fontFamily: Fonts.semiBold,
-  paddingVertical: 2,
-},
-  langOption: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
-  langLabel: { fontSize: 14, fontFamily: Fonts.semiBold },
-  llmLabelRow: { flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 12 },
-  llmIcon: { width: 24, height: 24, marginRight: 10, resizeMode: 'contain' },
-  llmInfoRow: { marginTop: 8, alignItems: 'flex-start' },
-  llmInfoText: { fontSize: 13, fontFamily: Fonts.semiBold, textDecorationLine: 'underline' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center' },
-  modalCard: { width: '85%', borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, paddingVertical: 16 },
-  modalTitle: { fontSize: 18, fontFamily: Fonts.semiBold, marginBottom: 10, textAlign: 'center' },
-  modalSubtitle: { fontSize: 15, fontFamily: Fonts.semiBold, marginBottom: 4 },
-  modalText: { fontSize: 13, fontFamily: Fonts.semiBold, lineHeight: 18 },
-  modalCloseButton: { marginTop: 16, borderRadius: 999, paddingVertical: 10, alignItems: 'center' },
-  modalCloseText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.semiBold },
-  llmDescription: { fontSize: 12, marginTop: -6, marginBottom: 12, paddingLeft: 34, lineHeight: 17, opacity: 0.7, fontFamily: Fonts.medium },
+  intervalOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+
+  intervalSelector: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1.2,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    minWidth: 90,
+  },
+
+  intervalOptionText: {
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+  },
+
+  intervalManualRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+
+  intervalManualInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 1,
+  },
+
+  intervalManualInputText: {
+    minWidth: 40,
+    textAlign: "center",
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+    paddingVertical: 2,
+  },
+
+  langOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+
+  langLabel: {
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+  },
+
+  llmLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    marginRight: 12,
+  },
+
+  llmIcon: {
+    width: 24,
+    height: 24,
+    marginRight: 10,
+    resizeMode: "contain",
+  },
+
+  llmInfoRow: {
+    marginTop: 8,
+    alignItems: "flex-start",
+  },
+
+  llmInfoText: {
+    fontSize: 13,
+    fontFamily: Fonts.semiBold,
+    textDecorationLine: "underline",
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  modalCard: {
+    width: "85%",
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+  },
+
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: Fonts.semiBold,
+    marginBottom: 10,
+    textAlign: "center",
+  },
+
+  modalSubtitle: {
+    fontSize: 15,
+    fontFamily: Fonts.semiBold,
+    marginBottom: 4,
+  },
+
+  modalText: {
+    fontSize: 13,
+    fontFamily: Fonts.semiBold,
+    lineHeight: 18,
+  },
+
+  modalCloseButton: {
+    marginTop: 16,
+    borderRadius: 999,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+
+  modalCloseText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+  },
+
+  llmDescription: {
+    fontSize: 12,
+    marginTop: -6,
+    marginBottom: 12,
+    paddingLeft: 34,
+    lineHeight: 17,
+    opacity: 0.7,
+    fontFamily: Fonts.medium,
+  },
+
   defaultBadge: {
-  borderRadius: 6,
-  paddingHorizontal: 6,
-  paddingVertical: 2,
-},
-defaultBadgeText: {
-  fontSize: 11,
-  fontFamily: Fonts.semiBold,
-},
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
 
+  defaultBadgeText: {
+    fontSize: 11,
+    fontFamily: Fonts.semiBold,
+  },
 });

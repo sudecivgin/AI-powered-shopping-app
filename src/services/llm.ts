@@ -65,7 +65,7 @@ const CLOUD_COMPARE_PATH = '/api/ProductCompare/compare';
 const LOCAL_COMPARE_PATH = '/api/ProductCompare/localllmcompare';
 
 
-function extractJsonCandidate(text: string): string {
+export function extractJsonCandidate(text: string): string {
   if (!text) return '';
   const fenceJson = /```json([\s\S]*?)```/i.exec(text);
   if (fenceJson?.[1]) return fenceJson[1].trim();
@@ -74,7 +74,7 @@ function extractJsonCandidate(text: string): string {
   return text.trim();
 }
 
-function tryParseAny(input: any): any {
+export function tryParseAny(input: any): any {
   if (input && typeof input === 'object') return input;
 
   if (typeof input === 'string') {
@@ -118,8 +118,6 @@ export async function compareProducts(urls: string[]): Promise<CompareResponse> 
     console.log('CLOUD LLM RAW RESPONSE ==>', res.data);
 
     const normalized = tryParseAny(res.data);
-
-    // ✅ wrapper unwrap: data varsa onu root kabul et
     const root: any =
       normalized && typeof normalized === 'object' && (normalized as any).data
         ? (normalized as any).data
@@ -181,8 +179,6 @@ export async function compareProductsLocal(
     console.log('LOCAL LLM RAW RESPONSE ==>', res.data);
 
     const normalized: any = tryParseAny(res.data);
-
-    // ✅ Backend wrapper unwrap: { sessionId, durationMs, data: {...} }
     const root: any =
       normalized && typeof normalized === 'object' && normalized.data
         ? normalized.data
@@ -206,7 +202,7 @@ export async function compareProductsLocal(
       ? (root.products as ComparedProduct[])
       : undefined;
 
-    // comparison bazen string de olabilir → UI pickComparisonText bunu okuyabiliyor
+
     const comparison: any =
       root.comparison ??
       root.comparison_text ??
@@ -246,3 +242,10 @@ export async function compareProductsLocal(
     };
   }
 }
+
+
+
+
+
+
+

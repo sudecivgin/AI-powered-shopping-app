@@ -1,5 +1,3 @@
-// src/utils/__tests__/responsive.test.ts
-
 jest.mock('react-native', () => ({
   Dimensions: {
     get: jest.fn().mockReturnValue({ width: 375, height: 812 }),
@@ -12,7 +10,7 @@ jest.mock('react-native', () => ({
 import { scaleWidth, scaleHeight, scaleFontSize } from '../responsive';
 
 describe('responsive utils', () => {
-  // Referans cihaz 375x812 → scale = 1.0
+
 
   describe('scaleWidth', () => {
     it('referans genişlikte aynı değeri döner', () => {

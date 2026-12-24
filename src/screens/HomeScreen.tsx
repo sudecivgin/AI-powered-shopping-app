@@ -47,8 +47,7 @@ const PROMPT_CARDS = (t: any) => [
   { emoji: '💻', text: t('home.prompts.macbookExample') },
 ];
 export default function HomeScreen() {
-  const { language } = useLanguage();
-
+const { language } = useLanguage();
 const jobId = useJobStore((s) => s.jobId);
 const jobStatus = useJobStore((s) => s.status);
 const jobResult = useJobStore((s) => s.result);
@@ -62,11 +61,9 @@ const { theme, colors } = useAppTheme();
   const inFlightRef = useRef(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const inputAnim = useRef(new Animated.Value(0)).current;
-
   const isDark = theme === 'dark' || (theme === 'system' && colors.background === '#0a0f15');
   const borderColor = isDark ? '#1F2937' : '#E5E7EB';
   const mutedTextColor = isDark ? '#9CA3AF' : '#6B7280';
-
   const [mode, setMode] = useState<'link' | 'ai'>('link');
   const isAiLoading = mode === 'ai' && jobStatus !== 'completed';
   const [url, setUrl] = useState('');
@@ -101,20 +98,27 @@ const sorted = [...products].sort((a, b) => {
   useEffect(() => {
   if (jobStatus === "completed" && jobResult) {
     console.log("AI RESULT:", jobResult);
-
-const products = Array.isArray(jobResult)
+const products = Array.isArray(jobResult?.result)
+  ? jobResult.result
+  : Array.isArray(jobResult?.result?.products)
+  ? jobResult.result.products
+  : Array.isArray(jobResult)
   ? jobResult
-  : jobResult?.result || [];
+  : [];
 
     const mapped = products.map((p: any) => ({
-      productName: p.name,
-price: typeof p.price === "number" ? p.price : 0,
-      productUrl: p.url,
-      platformName: p.platform,
-      category: "AI",
-      productPlatformId: p.productPlatformId, 
-  productId: p.productId,      
-    }));
+  productName: p.name ?? p.productName ?? "Ürün",
+  price: typeof p.price === "number" ? p.price : 0,
+  productUrl: p.url ?? p.productUrl ?? "",
+  platformName: p.platform ?? p.platformName ?? "",
+  category: "AI",
+  productPlatformId: p.productPlatformId ?? p.id ?? p.url ?? p.productUrl ?? "",
+  productId: p.productId ?? p.id ?? "",
+  imageUrl: p.imageUrl ?? p.image ?? "",
+  currency: p.currency ?? "TRY",
+  lastPriceCheckedAt: p.lastPriceCheckedAt ?? null,
+  favoriteId: p.favoriteId ?? null,
+}));
 
     setProducts(mapped);
   }
@@ -162,7 +166,7 @@ price: typeof p.price === "number" ? p.price : 0,
      if (mode === 'link') {
   data = await fetchScrapedProducts(u);
 } else {
-  // 🔥 AI SEARCH BURADA
+
   const llmMode = getLlmMode();
 
   let jobId;
@@ -183,7 +187,7 @@ price: typeof p.price === "number" ? p.price : 0,
 
   setJob(jobId, "pending");
 
-  return; // 🔥 çok önemli
+  return;
 }
 
       setProducts(data);
@@ -231,7 +235,7 @@ price: typeof p.price === "number" ? p.price : 0,
 <Text style={[s.appTitle, { color: colors.text }]}>
   PRISLY
 </Text>
-        {/* ── Tab Switcher ── */}
+        
         <Animated.View style={[
           s.tabRow,
           { backgroundColor: colors.card, borderColor },
@@ -281,7 +285,7 @@ price: typeof p.price === "number" ? p.price : 0,
           </TouchableOpacity>
         </Animated.View>
 
-        {/* ── Input Card ── */}
+  
         <Animated.View style={[
           s.inputCard,
           { backgroundColor: colors.card, borderColor },
@@ -327,12 +331,12 @@ price: typeof p.price === "number" ? p.price : 0,
           </TouchableOpacity>
         </Animated.View>
 
-        {/* ── Suggestions ── */}
+
         {showSuggestions && history.length > 0 && (
           <View style={[s.suggestBox, { backgroundColor: colors.card, borderColor }]}>
-            <Text style={[s.suggestTitle, { color: colors.primary }]}>
-              {t('settings.dataUsage').toUpperCase()}
-            </Text>
+         <Text style={[s.suggestTitle, { color: colors.primary }]}>
+  {t('home.recentSearches', 'SON ARAMALAR')}
+</Text>
             {history.slice(0, 3).map((it, idx) => (
               <TouchableOpacity
                 key={it.id || idx}
@@ -349,7 +353,7 @@ price: typeof p.price === "number" ? p.price : 0,
           </View>
         )}
 
-        {/* ── AI Card ── */}
+
 {mode === 'ai' && !loading && products.length === 0 && (
     <View style={[s.aiCardOuter, { borderColor: colors.primary, shadowColor: colors.primary }]}>
     <View style={[s.aiCardInner, { backgroundColor: colors.card }]}>
@@ -366,7 +370,7 @@ price: typeof p.price === "number" ? p.price : 0,
   </View>
 )}
         
-        {/* ── Prompt Cards ── */}
+       
 {mode === 'ai' && !loading && products.length === 0 && (
     <View style={s.promptSection}>
     <Text style={[s.promptSectionTitle, { color: colors.text }]}>
@@ -390,7 +394,7 @@ price: typeof p.price === "number" ? p.price : 0,
   </View>
 )}
 
-        {/* ── Loading ── */}
+
 {(loading || isAiLoading) && (
             <View style={s.loadingWrapper}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -400,7 +404,7 @@ price: typeof p.price === "number" ? p.price : 0,
           </View>
         )}
 
-        {/* ── Error ── */}
+
         {!!error && !loading && (
           <View style={s.errorContainer}>
             <Icon name="alert-circle-outline" size={18} color={Colors.danger} />
@@ -408,7 +412,7 @@ price: typeof p.price === "number" ? p.price : 0,
           </View>
         )}
 
-        {/* ── Summary Badge ── */}
+      
 {mode === 'link' && !loading && !error && !!sorted.length && (          <View style={[s.summaryContainer, { backgroundColor: colors.primary + '11' }]}>
             <Icon name="checkmark-circle-outline" size={16} color={colors.primary} />
             <Text style={[s.summary, { color: colors.text }]}>
@@ -420,7 +424,7 @@ price: typeof p.price === "number" ? p.price : 0,
           </View>
         )}
 
-       {/* ── Product List ── */}
+
 {!(loading || isAiLoading) && !error && products.length > 0 && (
       <FlatList
     data={sorted}
@@ -455,61 +459,77 @@ price: typeof p.price === "number" ? p.price : 0,
     </SafeAreaView>
   );
 }
-
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { flex: 1, paddingHorizontal: 18 },
+  safe: {
+    flex: 1,
+  },
 
-appTitle: {
-  fontFamily: Fonts.bold,
-  fontSize: RFValue(22),
-  textAlign: 'center',
-  letterSpacing: 1.5,
-},
+  container: {
+    flex: 1,
+    paddingHorizontal: 18,
+  },
+
+  appTitle: {
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(22),
+    textAlign: "center",
+    letterSpacing: 1.5,
+  },
+
   tabRow: {
-    flexDirection: 'row',
-    marginTop: Platform.OS === 'ios' ? 12 : 28,
+    flexDirection: "row",
+    marginTop: Platform.OS === "ios" ? 12 : 28,
     marginBottom: 12,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 4,
   },
+
   tabBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 10,
     borderRadius: 11,
   },
+
   tabBtnActive: {
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.08,
     shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
     elevation: 3,
   },
+
   tabText: {
     fontFamily: Fonts.semiBold,
     fontSize: RFValue(13),
   },
 
-  // Input
   inputCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 56,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 8,
   },
-  searchIcon: { marginRight: 10 },
+
+  searchIcon: {
+    marginRight: 10,
+  },
+
   input: {
     flex: 1,
     fontFamily: Fonts.medium,
     fontSize: RFValue(13),
   },
+
   aiBadge: {
     borderRadius: 10,
     paddingHorizontal: 10,
@@ -517,18 +537,19 @@ appTitle: {
     borderWidth: 1,
     marginLeft: 8,
   },
+
   aiBadgeText: {
     fontFamily: Fonts.bold,
     fontSize: RFValue(12),
   },
 
-  // Suggestions
   suggestBox: {
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
     borderWidth: StyleSheet.hairlineWidth,
   },
+
   suggestTitle: {
     fontFamily: Fonts.bold,
     fontSize: RFValue(9),
@@ -536,12 +557,14 @@ appTitle: {
     marginBottom: 8,
     opacity: 0.8,
   },
+
   suggestItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 9,
     borderBottomWidth: 0.5,
   },
+
   suggestText: {
     flex: 1,
     fontFamily: Fonts.medium,
@@ -549,93 +572,143 @@ appTitle: {
     marginHorizontal: 10,
   },
 
-  // AI Card
   aiCardOuter: {
     marginTop: 12,
     borderRadius: 20,
     borderWidth: 1.5,
     shadowOpacity: 0.25,
     shadowRadius: 16,
-    shadowOffset: { width: 0, height: 0 },
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
     elevation: 6,
   },
+
   aiCardInner: {
     borderRadius: 19,
     padding: 22,
-    alignItems: 'center',
+    alignItems: "center",
   },
+
   aiCardTitle: {
     fontFamily: Fonts.bold,
     fontSize: RFValue(16),
     marginBottom: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
+
   aiCardSub: {
     fontFamily: Fonts.medium,
     fontSize: RFValue(13),
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 20,
   },
 
-  // Prompt Cards
-  promptSection: { marginTop: 22 },
+  promptSection: {
+    marginTop: 22,
+  },
+
   promptSectionTitle: {
     fontFamily: Fonts.bold,
     fontSize: RFValue(14),
     marginBottom: 12,
   },
-  promptRow: { flexDirection: 'row', gap: 8 },
+
+  promptRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+
   promptCard: {
     flex: 1,
     borderRadius: 16,
     padding: 12,
     borderWidth: StyleSheet.hairlineWidth,
     minHeight: 90,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
   },
-  promptEmoji: { fontSize: 18, marginBottom: 6 },
+
+  promptEmoji: {
+    fontSize: 18,
+    marginBottom: 6,
+  },
+
   promptText: {
     fontFamily: Fonts.medium,
     fontSize: RFValue(11),
     lineHeight: 16,
   },
 
-  // Loading / Error / Summary
-  loadingWrapper: { alignItems: 'center', marginTop: 60 },
+  loadingWrapper: {
+    alignItems: "center",
+    marginTop: 60,
+  },
+
   analyzing: {
     marginTop: 14,
     fontFamily: Fonts.bold,
     fontSize: RFValue(14),
   },
+
   errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: 15,
     gap: 6,
   },
-  err: { fontFamily: Fonts.semiBold, fontSize: RFValue(13) },
+
+  err: {
+    fontFamily: Fonts.semiBold,
+    fontSize: RFValue(13),
+  },
+
   summaryContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 10,
     borderRadius: 12,
     marginTop: 15,
     gap: 8,
   },
-  summary: { fontFamily: Fonts.bold, fontSize: RFValue(12) },
 
-  // Empty State
-  emptyState: { alignItems: 'center', justifyContent: 'center', marginTop: 100 },
+  summary: {
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(12),
+  },
+
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 100,
+  },
+
   emptyIconCircle: {
-    width: 90, height: 90, borderRadius: 45,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 15,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 15,
   },
-  emptyTitle: { fontFamily: Fonts.bold, fontSize: RFValue(17) },
+
+  emptyTitle: {
+    fontFamily: Fonts.bold,
+    fontSize: RFValue(17),
+  },
+
   emptySub: {
-    fontFamily: Fonts.medium, fontSize: RFValue(12),
-    textAlign: 'center', marginTop: 6, paddingHorizontal: 40,
+    fontFamily: Fonts.medium,
+    fontSize: RFValue(12),
+    textAlign: "center",
+    marginTop: 6,
+    paddingHorizontal: 40,
   },
-  listPadding: { paddingBottom: 100, paddingTop: 10 },
+
+  listPadding: {
+    paddingBottom: 100,
+    paddingTop: 10,
+  },
 });

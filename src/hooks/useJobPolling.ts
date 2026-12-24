@@ -15,7 +15,7 @@ type Options = {
 export function useJobPolling(options: Options = {}) {
   const { intervalMs = 4000, stopWhenCompleted = true } = options;
 
-  // ✅ Zustand selector ile subscribe
+
   const jobId = useJobStore((s) => s.jobId);
   const status = useJobStore((s) => s.status);
   const setStatus = useJobStore((s) => s.setStatus);
@@ -82,7 +82,7 @@ export function useJobPolling(options: Options = {}) {
         });
       }
 
-      // ✅ COMPLETED
+
       if (data.status === "completed") {
         if (data.sessionId) {
           setSessionId(data.sessionId);
@@ -162,3 +162,5 @@ export function useJobPolling(options: Options = {}) {
     };
   }, [jobId, status, intervalMs, poll]);
 }
+
+

@@ -48,9 +48,7 @@ const CARD_BG = "rgba(16,24,32,0.85)";
 const GoogleIcon = require("../assets/icons/google.png");
 const FIELD_BG = "#1d2a3a";
 const PRIMARY = "#14a5a3ff";
-
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-
 const LoginScreen: React.FC<Props> = ({
   initialTab = "login",
   onLogin,
@@ -61,26 +59,20 @@ const LoginScreen: React.FC<Props> = ({
   const navigation = useNavigation<Nav>();
   const { theme, colors } = useAppTheme();
   const { t } = useTranslation();
-
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
-
   const [emailError, setEmailError] = useState<string>("");
   const [passwordError, setPasswordError] = useState<string>("");
   const [confirmError, setConfirmError] = useState<string>("");
-
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailTaken, setEmailTaken] = useState<boolean | null>(null);
-
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [confirmTouched, setConfirmTouched] = useState(false);
-
-  // 🔹 EULA / KVKK durumu
   const [termsAccepted, setTermsAccepted] = useState(false);
 const [showEula, setShowEula] = useState(true); 
 
@@ -161,7 +153,7 @@ const [showEula, setShowEula] = useState(true);
     }
   }, [confirm, password, tab, confirmErr]);
 
-  // 🔹 İlk açılışta EULA kabul edilmiş mi kontrolü
+  
  
   const canLogin = useMemo(() => {
     return !emailFormatErr(email) && !passwordErr(password);
@@ -287,7 +279,7 @@ const [showEula, setShowEula] = useState(true);
       goToWelcome(displayName);
     } catch (err: any) {
       if (err?.code === statusCodes.SIGN_IN_CANCELLED) {
-        // user cancelled
+
       } else if (err?.code === statusCodes.IN_PROGRESS) {
         Alert.alert(t("info"), t("signInProgress"));
       } else if (err?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
@@ -336,7 +328,6 @@ const [showEula, setShowEula] = useState(true);
   borderColor: colors.card,
 }]}>
 
-  {/* 🔥 LOGO + APP NAME */}
  <View style={{ 
   flexDirection: "row",
   alignItems: "center",
@@ -362,7 +353,7 @@ const [showEula, setShowEula] = useState(true);
     PRISLY
   </Text>
 </View>
-            {/* Tabs */}
+           
             <View
               style={[
                 styles.tabs,
@@ -604,7 +595,6 @@ const [showEula, setShowEula] = useState(true);
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* 🔹 EULA / KVKK Modal */}
       <EulaModal
         visible={showEula}
         onAccepted={() => {

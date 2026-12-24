@@ -23,7 +23,6 @@ export default function CustomTabBar({
             navigation.navigate(route.name);
           };
 
-          // ORTADAKİ FAVORITES BUTONU
           if (route.name === 'Favorites') {
             return (
               <TouchableOpacity

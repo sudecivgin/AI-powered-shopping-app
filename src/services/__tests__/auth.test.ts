@@ -1,5 +1,3 @@
-// src/services/__tests__/auth.test.ts
-
 const mockSignIn = jest.fn();
 const mockCreateUser = jest.fn();
 const mockGetIdToken = jest.fn().mockResolvedValue('token-123');

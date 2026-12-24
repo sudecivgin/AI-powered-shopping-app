@@ -1,4 +1,6 @@
-// src/storage/__tests__/searchHistory.test.ts
+import { api } from '../../lib/api';
+import * as sh from '../searchHistory';
+import axios from 'axios';
 
 jest.mock('../../lib/api', () => ({
   api: {
@@ -10,91 +12,160 @@ jest.mock('../../lib/api', () => ({
 
 jest.mock('axios', () => ({
   ...jest.requireActual('axios'),
-  isAxiosError: (e: any) => e?.isAxiosError === true,
+  isAxiosError: jest.fn((e) => e?.isAxiosError === true),
 }));
-
-import { api } from '../../lib/api';
-import { getHistory, addToHistory, normalizeInput } from '../searchHistory';
 
 const mockGet = api.get as jest.Mock;
 const mockPost = api.post as jest.Mock;
 
-beforeEach(() => jest.clearAllMocks());
-
-// ─── normalizeInput ────────────────────────────────────────────────────────────
-
-describe('normalizeInput', () => {
-  it('düz metin girişi trim\'ler', () => {
-    expect(normalizeInput('  telefon  ')).toBe('telefon');
+describe('Search History Tests', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('URL\'den hash ve query temizler', () => {
-    const result = normalizeInput('https://site.com/urun?ref=abc#top');
-    expect(result).not.toContain('#top');
-    expect(result).not.toContain('?ref=abc');
+  describe('normalizeInput', () => {
+    it('trim yapar ve geçersiz URL durumunda string döner', () => {
+      expect(sh.normalizeInput('  not-a-url  ')).toBe('not-a-url');
+    });
+
+    it('URL temizleme ve protokol dönüşümü (http -> https)', () => {
+      const input = 'http://example.com/path/?query=1#hash';
+      const result = sh.normalizeInput(input);
+      expect(result).toBe('https://example.com/path');
+      expect(result).not.toContain('?');
+      expect(result).not.toContain('#');
+    });
+
+    it('Sondaki slash (/) karakterini siler', () => {
+      expect(sh.normalizeInput('https://google.com/')).toBe('https://google.com');
+    });
+
+    it('URL parse hatasında orijinali döner', () => {
+      expect(sh.normalizeInput(':::not-valid:::')).toBe(':::not-valid:::');
+    });
   });
 
-  it('http\'yi https\'ye çevirir', () => {
-    const result = normalizeInput('http://site.com/urun');
-    expect(result.startsWith('https://')).toBe(true);
+
+  describe('internal helpers', () => {
+    const anySh = sh as any;
+
+    it('safe: string ise direkt döner, obje ise stringify yapar', () => {
+      expect(anySh.safe('hello')).toBe('hello');
+      expect(anySh.safe({ key: 'val' })).toBe('{"key":"val"}');
+    });
+
+    it('safe: dairesel referans (circular) hatasında fallback çalışır', () => {
+      const circ: any = {};
+      circ.self = circ;
+      expect(anySh.safe(circ)).toBe('[object Object]');
+    });
+
+    it('fullUrlFromApi: baseURL ve path birleştirme varyasyonları', () => {
+      api.defaults.baseURL = 'https://api.com/';
+      expect(anySh.fullUrlFromApi('test')).toBe('https://api.com/test');
+      
+      api.defaults.baseURL = 'https://api.com'; // slash yok
+      expect(anySh.fullUrlFromApi('/test')).toBe('https://api.com/test');
+    });
+
+    it('fullUrlFromError: hata objesinden tam URL üretir', () => {
+      const mockErr = {
+        config: { baseURL: 'https://base.com', url: '/endpoint' }
+      };
+      expect(anySh.fullUrlFromError(mockErr)).toBe('https://base.com/endpoint');
+
+      const mockErrAbsolute = {
+        config: { url: 'https://absolute.com/path' }
+      };
+      expect(anySh.fullUrlFromError(mockErrAbsolute)).toBe('https://absolute.com/path');
+    });
   });
 
-  it('sondaki slash\'ı kaldırır', () => {
-    const result = normalizeInput('https://site.com/urun/');
-    expect(result.endsWith('/')).toBe(false);
-  });
-});
+  describe('getHistory', () => {
+    it('başarılı senaryo: array döner', async () => {
+      const mockData = [{ id: '1', value: 'test', ts: 123 }];
+      mockGet.mockResolvedValueOnce({ data: mockData });
+      
+      const result = await sh.getHistory();
+      expect(result).toEqual(mockData);
+      expect(console.log).toHaveBeenCalledWith(expect.stringContaining('⏩ GET'), expect.any(String));
+    });
 
-// ─── getHistory ────────────────────────────────────────────────────────────────
+    it('array gelmezse boş liste döner ve warn basar', async () => {
+      mockGet.mockResolvedValueOnce({ data: { message: 'not-array' } });
+      const result = await sh.getHistory();
+      expect(result).toEqual([]);
+      expect(console.warn).toHaveBeenCalled();
+    });
 
-describe('getHistory', () => {
-  it('array response döner', async () => {
-    const fakeHistory = [
-      { id: 'https://x.com', value: 'https://x.com', ts: 1000 },
-    ];
-    mockGet.mockResolvedValueOnce({ data: fakeHistory });
+    it('Axios hatası durumunda log basar ve [] döner', async () => {
+      const axiosErr = {
+        isAxiosError: true,
+        response: { status: 500, data: 'Server Error' },
+        config: { url: '/recent' }
+      };
+      mockGet.mockRejectedValueOnce(axiosErr);
 
-    const result = await getHistory();
-    expect(result).toEqual(fakeHistory);
-  });
+      const result = await sh.getHistory();
+      expect(result).toEqual([]);
+      expect(console.error).toHaveBeenCalled();
+    });
 
-  it('array değil gelirse boş array döner', async () => {
-    mockGet.mockResolvedValueOnce({ data: { message: 'empty' } });
-    const result = await getHistory();
-    expect(result).toEqual([]);
-  });
-
-  it('API hatası olursa boş array döner, throw etmez', async () => {
-    mockGet.mockRejectedValueOnce({ isAxiosError: true, response: { status: 500 }, message: 'err' });
-    const result = await getHistory();
-    expect(result).toEqual([]);
-  });
-});
-
-// ─── addToHistory ──────────────────────────────────────────────────────────────
-
-describe('addToHistory', () => {
-  it('boş string\'de hiçbir şey yapmaz', async () => {
-    await addToHistory('   ');
-    expect(mockPost).not.toHaveBeenCalled();
+    it('Bilinmeyen hata durumunda log basar ve [] döner', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Unknown'));
+      const result = await sh.getHistory();
+      expect(result).toEqual([]);
+    });
   });
 
-  it('geçerli girişi POST eder', async () => {
-    mockPost.mockResolvedValueOnce({});
-    await addToHistory('https://trendyol.com/urun');
 
-    expect(mockPost).toHaveBeenCalledWith(
-      '/api/SearchHistory/add',
-      expect.objectContaining({
-        value: 'https://trendyol.com/urun',
-        id: expect.any(String),
-        ts: expect.any(Number),
-      }),
-    );
+  describe('addToHistory', () => {
+    it('input boşsa işlem yapmaz', async () => {
+      await sh.addToHistory('   ');
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('geçerli input ile post isteği atar', async () => {
+      mockPost.mockResolvedValueOnce({ data: 'ok' });
+      await sh.addToHistory('my search');
+      
+      expect(mockPost).toHaveBeenCalledWith(
+        '/api/SearchHistory/add', 
+        expect.objectContaining({ value: 'my search' })
+      );
+    });
+
+    it('Axios hatasında (response yokken) hata fırlatmaz', async () => {
+      const axiosErr = {
+        isAxiosError: true,
+        message: 'Network Error',
+        config: { url: '/add' }
+      };
+      mockPost.mockRejectedValueOnce(axiosErr);
+      await expect(sh.addToHistory('test')).resolves.not.toThrow();
+    });
+
+    it('Genel hata durumunda error logu basar', async () => {
+      mockPost.mockRejectedValueOnce(new Error('Normal Error'));
+      await sh.addToHistory('test');
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('unknown'), expect.any(Error));
+    });
   });
 
-  it('API hatası olursa throw etmez', async () => {
-    mockPost.mockRejectedValueOnce({ isAxiosError: true, response: { status: 400 }, message: 'bad' });
-    await expect(addToHistory('arama')).resolves.not.toThrow();
+
+  it('IIFE: baseURL /api ile bitiyorsa uyarı vermelidir', () => {
+    jest.isolateModules(() => {
+      const localApi = require('../../lib/api').api;
+      localApi.defaults.baseURL = 'https://mysite.com/api';
+      
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      require('../searchHistory');
+      
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Çifte \'/api\' olmasın'));
+      warnSpy.mockRestore();
+    });
   });
 });

@@ -16,9 +16,7 @@ type Props = {
    hidePrice?: boolean;
 };
 
-// =========================
-// TIME FORMAT
-// =========================
+
 function formatLastCheck(date?: string, t?: any) {
   if (!date) return t?.("favorites.lastCheckNotAvailable") || "Not checked yet";
 
@@ -48,9 +46,7 @@ function formatLastCheck(date?: string, t?: any) {
     return '';
   }
 }
-// =========================
-// PRICE FORMAT
-// =========================
+
 function formatPrice(n?: number | string, currency?: string) {
   if (n === undefined || n === null) return '—';
 
@@ -78,9 +74,7 @@ function formatPrice(n?: number | string, currency?: string) {
   }).format(num);
 }
 
-// =========================
-// COMPONENT
-// =========================
+
 export default function ProductCard({
   item,
   selectable,
@@ -117,6 +111,7 @@ const onHeart = async () => {
 
     if (!item.productPlatformId) {
       console.log("❌ productPlatformId YOK → FAVORITE GÖNDERİLMEDİ");
+      
       return;
     }
 
@@ -126,7 +121,7 @@ const onHeart = async () => {
       }
       setIsFav(false);
     } else {
-      const res = await addFavorite(item.productPlatformId);
+const res = await addFavorite(item.productPlatformId, item.productUrl);      
 
       if (res?.favoriteId) {
         item.favoriteId = res.favoriteId;
@@ -140,6 +135,7 @@ const onHeart = async () => {
   } catch (e: any) {
     console.log("Favorite error detail:", JSON.stringify(e?.response?.data));
     console.log("Favorite error url:", item.productUrl);
+    
   }
 };
 
@@ -275,8 +271,8 @@ const s = StyleSheet.create({
   width: 94,
   height: 94,
   borderRadius: 12,
-  overflow: 'hidden', // 🔥 EN ÖNEMLİSİ
-  backgroundColor: '#111', // opsiyonel (dark mode uyumlu)
+  overflow: 'hidden',
+  backgroundColor: '#111', 
 },
   img: {
     width: 94,
@@ -302,11 +298,11 @@ const s = StyleSheet.create({
     fontFamily: Fonts.semiBold,
   },
 
-  // 🔥 FIX BURASI
+
   footer: {
   flexDirection: 'row',
   alignItems: 'center',
-  justifyContent: 'space-between', // 👈 EKLE
+  justifyContent: 'space-between', 
   marginTop: 8,
   },
 
@@ -334,7 +330,7 @@ const s = StyleSheet.create({
     fontSize: 12,
   },
 
-  // 🔥 FIX BURASI
+
   platformContainer: {
     width: 26,
     alignItems: 'flex-end',
@@ -343,7 +339,7 @@ const s = StyleSheet.create({
   
   },
 
-  // 🔥 FIX BURASI
+
   platformLogo: {
     width: 40,
     height: 40,

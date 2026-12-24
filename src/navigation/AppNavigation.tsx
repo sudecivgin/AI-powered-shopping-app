@@ -53,11 +53,19 @@ export default function AppNavigator() {
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="MainTabs" component={MainTabs} />
       <Stack.Screen name="AccountSettings" component={AccountSettingsScreen} />
-     <Stack.Screen
-          name="ChangePassword"
-          component={ChangePasswordScreen}
-        />
+     <Stack.Screen name="ChangePassword" component={ChangePasswordScreen}/>
     
     </Stack.Navigator>
   );
 }
+
+
+
+
+
+
+
+
+
+
+

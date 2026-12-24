@@ -4,7 +4,7 @@ import auth from '@react-native-firebase/auth';
 
 const PORT = 5039;
 
-// 🔗 BASE URL
+
 const DEV_BASE =
   Platform.OS === 'android'
     ? `http://10.0.2.2:${PORT}`
@@ -14,9 +14,7 @@ const PROD_BASE = `http://172.16.1.39:${PORT}`;
 
 console.log('🔗 BASE URL:', __DEV__ ? DEV_BASE : PROD_BASE);
 
-// =======================
-// AXIOS INSTANCE
-// =======================
+
 export const api = axios.create({
   baseURL: __DEV__ ? DEV_BASE : PROD_BASE,
   timeout: 120000,
@@ -25,9 +23,7 @@ export const api = axios.create({
   },
 });
 
-// =======================
-// 🔐 TOKEN INTERCEPTOR
-// =======================
+
 api.interceptors.request.use(async (config) => {
   const user = auth().currentUser;
 
@@ -42,9 +38,7 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-// =====================================================
-// 🟢 1. TEXT CHAT (ESKİ SİSTEM - KULLANMAYA DEVAM)
-// =====================================================
+
 export const sendTextChat = async (
   message: string,
   sessionId: string | null,
@@ -61,32 +55,38 @@ export const sendTextChat = async (
     message,
     language,
   });
-console.log('🌐 İstek atıldı:', { endpoint, language }); // ✅ EKLENDİ
-
-  return res.data; // { jobId }
+console.log('🌐 İstek atıldı:', { endpoint, language }); 
+  return res.data;
 };
 
-// =====================================================
-// 🔁 RESULT (ESKİ POLLING)
-// =====================================================
+
 export const getTextChatResult = async (jobId: string) => {
   const res = await api.get(`/api/ProductCompare/result/${jobId}`);
   return res.data;
 };
 
-// =====================================================
-// 🎤 2. VOICE CHAT (YENİ SİSTEM)
-// =====================================================
 
-// 🎤 STT → ses → yazı
-export const transcribeAudio = async (audioFile: any) => {
+export const transcribeAudio = async (
+  audioFile: any,
+  language: 'tr' | 'en'
+) => {
   const formData = new FormData();
+
+  const ext = audioFile.uri.split('.').pop();
+
+  const mime =
+    ext === 'wav' ? 'audio/wav' :
+    ext === 'm4a' ? 'audio/m4a' :
+    ext === 'mp3' ? 'audio/mpeg' :
+    'audio/m4a';
 
   formData.append('audio', {
     uri: audioFile.uri,
-    type: 'audio/m4a',
-    name: 'recording.m4a',
-  });
+    type: mime,
+    name: `recording.${ext}`,
+  } as any);
+
+  formData.append('language', language);
 
   const res = await api.post('/api/VoiceChat/transcribe', formData, {
     headers: {
@@ -97,7 +97,7 @@ export const transcribeAudio = async (audioFile: any) => {
   return res.data.text;
 };
 
-// 🤖 CHAT → yazı → LLM
+
 export const sendVoiceChat = async (
   text: string,
   sessionId?: string,
@@ -112,16 +112,15 @@ export const sendVoiceChat = async (
         language, 
   });
 
-  return res.data; // { jobId, sessionId }
+  return res.data; 
 };
 
-// 🔁 POLLING (VOICE CHAT)
+
 export const getVoiceChatResult = async (jobId: string) => {
   const res = await api.get(`/api/VoiceChat/chat/${jobId}`);
   return res.data;
 };
 
-// 🔊 TTS → yazı → ses
 export const synthesizeSpeech = async (text: string) => {
   const res = await api.post('/api/VoiceChat/synthesize', {
     text,

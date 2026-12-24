@@ -13,11 +13,12 @@ export type LocalLLMProductPayload = {
 
 export type StartComparePayload = {
   products: LocalLLMProductPayload[];
+  language?: string;
 };
 
-// ✅ YENİ: Cloud LLM URL payload tipi
 export type StartCloudComparePayload = {
   urls: string[]; // URL array
+  language?: string;
 };
 
 export type StartJobResponse = {
@@ -32,10 +33,6 @@ export type JobResultResponse = {
   result?: any;
   errorMessage?: string;
 };
-
-// ─────────────────────────────────────────────
-// LOCAL LLM
-// ─────────────────────────────────────────────
 
 export const startLocalLLMCompare = async (
   payload: StartComparePayload
@@ -64,11 +61,7 @@ export const getLocalLLMCompareResult = async (
   };
 };
 
-// ─────────────────────────────────────────────
-// CLOUD LLM
-// ─────────────────────────────────────────────
 
-// ✅ payload tipi StartCloudComparePayload olarak değişti (URL array)
 export const startCloudLLMCompare = async (
   payload: StartCloudComparePayload
 ): Promise<StartJobResponse> => {

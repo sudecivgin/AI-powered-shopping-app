@@ -17,3 +17,21 @@ export const scaleFontSize = (size: number) => {
   const scale = width / guidelineBaseWidth;
   return Math.round(PixelRatio.roundToNearestPixel(size * scale));
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

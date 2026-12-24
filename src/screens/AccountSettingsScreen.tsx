@@ -15,11 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-
 import { useAppTheme } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../navigation/AppNavigation';
 import Fonts from '../constants/Fonts';
-
 import { launchImageLibrary } from 'react-native-image-picker';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -35,18 +33,14 @@ const deleteIcon = require('../assets/deleteIcon.png');
 const AccountSettingsScreen = () => {
   const { theme, colors } = useAppTheme();
   const isDark = theme === 'dark';
-
   const borderColor = isDark ? '#1F2937' : '#E5E7EB';
   const cardBackground = colors.card ?? (isDark ? '#111827' : '#F3F4F6');
   const primaryColor = colors.primary ?? '#00C853';
   const dangerText = isDark ? '#FCA5A5' : '#B91C1C';
-
   const navigation = useNavigation<NavProp>();
   const { t } = useTranslation();
-
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPhone, setUserPhone] = useState<string>('');
@@ -179,7 +173,8 @@ const AccountSettingsScreen = () => {
     .charAt(0)
     .toUpperCase();
 
-  return (
+return (
+  <>
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
     >
@@ -192,16 +187,13 @@ const AccountSettingsScreen = () => {
           {t('settings.manageAccount')}
         </Text>
 
-        <TouchableOpacity
-          onPress={() => {
-          }}
-          hitSlop={10}
-        >
+        <TouchableOpacity onPress={() => {}} hitSlop={10}>
           <Text style={[styles.saveText, { color: primaryColor }]}>
             {t('accountSettings.save')}
           </Text>
         </TouchableOpacity>
       </View>
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -225,7 +217,6 @@ const AccountSettingsScreen = () => {
               )}
             </TouchableOpacity>
 
-
             <Text style={[styles.nameText, { color: colors.text }]}>
               {userName || t('defaultUser')}
             </Text>
@@ -239,280 +230,109 @@ const AccountSettingsScreen = () => {
               {t('accountSettings.profileSectionTitle')}
             </Text>
 
-            {/* Ad */}
-            <View
-              style={[
-                styles.infoRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
+            <View style={[styles.infoRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}>
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={userIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FFFFFF' : primaryColor },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={userIcon} style={[styles.iconImage, { tintColor: isDark ? '#FFFFFF' : primaryColor }]} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>
-                  {t('accountSettings.nameLabel')}
-                </Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t('accountSettings.nameLabel')}</Text>
               </View>
-              <Text
-                style={[styles.rowValue, { color: primaryColor }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.rowValue, { color: primaryColor }]} numberOfLines={1}>
                 {userName || t('accountSettings.nameNotSet')}
               </Text>
             </View>
 
-            {/* E-posta */}
-            <View
-              style={[
-                styles.infoRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
+            <View style={[styles.infoRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}>
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={mailIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FFFFFF' : primaryColor },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={mailIcon} style={[styles.iconImage, { tintColor: isDark ? '#FFFFFF' : primaryColor }]} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>
-                  {t('accountSettings.emailLabel')}
-                </Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t('accountSettings.emailLabel')}</Text>
               </View>
-              <Text
-                style={[styles.rowValue, { color: primaryColor }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.rowValue, { color: primaryColor }]} numberOfLines={1}>
                 {userEmail || t('accountSettings.emailNotSet')}
               </Text>
             </View>
 
-            {/* Telefon */}
-            <View
-              style={[
-                styles.infoRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
+            <View style={[styles.infoRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}>
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={phoneIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FFFFFF' : primaryColor },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={phoneIcon} style={[styles.iconImage, { tintColor: isDark ? '#FFFFFF' : primaryColor }]} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>
-                  {t('accountSettings.phoneLabel')}
-                </Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t('accountSettings.phoneLabel')}</Text>
               </View>
-              <Text
-                style={[styles.rowValue, { color: primaryColor }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.rowValue, { color: primaryColor }]} numberOfLines={1}>
                 {userPhone || t('accountSettings.phoneNotSet')}
               </Text>
             </View>
           </View>
 
-          {/* GÜVENLİK */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: primaryColor }]}>
               {t('accountSettings.securitySectionTitle')}
             </Text>
-
             <TouchableOpacity
               activeOpacity={0.7}
-              style={[
-                styles.actionRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
+              style={[styles.actionRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}
               onPress={() => navigation.navigate('ChangePassword')}
             >
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={lockIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FFFFFF' : primaryColor },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={lockIcon} style={[styles.iconImage, { tintColor: isDark ? '#FFFFFF' : primaryColor }]} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>
-                  {t('settings.changePassword')}
-                </Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t('settings.changePassword')}</Text>
               </View>
               <Text style={[styles.arrowText, { color: primaryColor }]}>›</Text>
             </TouchableOpacity>
           </View>
 
-          {/* AYARLAR */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: primaryColor }]}>
               {t('accountSettings.settingsSectionTitle')}
             </Text>
-
             <TouchableOpacity
               activeOpacity={0.7}
-              style={[
-                styles.actionRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-              onPress={() => {
-                // navigation.navigate('PrivacySettings' as never);
-              }}
+              style={[styles.actionRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}
+              onPress={() => {}}
             >
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={securityIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FFFFFF' : primaryColor },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={securityIcon} style={[styles.iconImage, { tintColor: isDark ? '#FFFFFF' : primaryColor }]} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>
-                  {t('accountSettings.privacySettings')}
-                </Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t('accountSettings.privacySettings')}</Text>
               </View>
               <Text style={[styles.arrowText, { color: primaryColor }]}>›</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               activeOpacity={0.7}
-              style={[
-                styles.actionRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-              onPress={() => {
-                // navigation.navigate('Subscription' as never);
-              }}
+              style={[styles.actionRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}
+              onPress={() => {}}
             >
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={creditIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FFFFFF' : primaryColor },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={creditIcon} style={[styles.iconImage, { tintColor: isDark ? '#FFFFFF' : primaryColor }]} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>
-                  {t('accountSettings.subscriptionInfo')}
-                </Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t('accountSettings.subscriptionInfo')}</Text>
               </View>
               <Text style={[styles.arrowText, { color: primaryColor }]}>›</Text>
             </TouchableOpacity>
           </View>
 
-          {/* DİĞER – HESABI SİL */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: primaryColor }]}>
               {t('accountSettings.otherSectionTitle')}
             </Text>
-
             <TouchableOpacity
               activeOpacity={0.8}
-              style={[
-                styles.deleteRow,
-                {
-                  backgroundColor: cardBackground,
-                  borderColor,
-                  borderWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
+              style={[styles.deleteRow, { backgroundColor: cardBackground, borderColor, borderWidth: StyleSheet.hairlineWidth }]}
               onPress={() => setDeleteModalVisible(true)}
             >
               <View style={styles.rowLeft}>
-                <View
-                  style={[
-                    styles.iconCircle,
-                    { backgroundColor: colors.background },
-                  ]}
-                >
-                  <Image
-                    source={deleteIcon}
-                    style={[
-                      styles.iconImage,
-                      { tintColor: isDark ? '#FCA5A5' : '#DC2626' },
-                    ]}
-                  />
+                <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+                  <Image source={deleteIcon} style={[styles.iconImage, { tintColor: isDark ? '#FCA5A5' : '#DC2626' }]} />
                 </View>
-                <Text
-                  style={[
-                    styles.deleteTextLabel,
-                    { color: dangerText },
-                  ]}
-                >
+                <Text style={[styles.deleteTextLabel, { color: dangerText }]}>
                   {t('accountSettings.deleteAccount')}
                 </Text>
               </View>
@@ -520,88 +340,54 @@ const AccountSettingsScreen = () => {
           </View>
         </View>
       </ScrollView>
+    </SafeAreaView>
 
-      {/* HESAP SİL MODALI */}
-      <Modal
-        visible={deleteModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDeleteModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.card },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {t('accountSettings.deleteModalTitle')}
-            </Text>
 
-            <Text style={[styles.modalMessage, { color: colors.text }]}>
-              {t('accountSettings.deleteModalIntro')}
-            </Text>
-
-            <View style={styles.bulletList}>
-              <Text style={[styles.bulletItem, { color: colors.text }]}>
-                {t('accountSettings.deleteBullet1')}
+    <Modal
+      visible={deleteModalVisible}
+      transparent
+      animationType="fade"
+        statusBarTranslucent={true}  
+      onRequestClose={() => setDeleteModalVisible(false)}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
+          <Text style={[styles.modalTitle, { color: colors.text }]}>
+            {t('accountSettings.deleteModalTitle')}
+          </Text>
+          <Text style={[styles.modalMessage, { color: colors.text }]}>
+            {t('accountSettings.deleteModalIntro')}
+          </Text>
+          <View style={styles.bulletList}>
+            <Text style={[styles.bulletItem, { color: colors.text }]}>{t('accountSettings.deleteBullet1')}</Text>
+            <Text style={[styles.bulletItem, { color: colors.text }]}>{t('accountSettings.deleteBullet2')}</Text>
+            <Text style={[styles.bulletItem, { color: colors.text }]}>{t('accountSettings.deleteBullet3')}</Text>
+          </View>
+          <View style={styles.modalButtons}>
+            <TouchableOpacity
+              style={[styles.modalButton, styles.cancelButton, { borderColor: isDark ? '#ffffff55' : '#00000022' }]}
+              disabled={loading}
+              onPress={() => setDeleteModalVisible(false)}
+            >
+              <Text style={[styles.modalButtonText, { color: colors.text }]}>
+                {t('common.cancel')}
               </Text>
-              <Text style={[styles.bulletItem, { color: colors.text }]}>
-                {t('accountSettings.deleteBullet2')}
-              </Text>
-              <Text style={[styles.bulletItem, { color: colors.text }]}>
-                {t('accountSettings.deleteBullet3')}
-              </Text>
-            </View>
-
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[
-                  styles.modalButton,
-                  styles.cancelButton,
-                  {
-                    borderColor: isDark ? '#ffffff55' : '#00000022',
-                  },
-                ]}
-                disabled={loading}
-                onPress={() => setDeleteModalVisible(false)}
-              >
-                <Text
-                  style={[
-                    styles.modalButtonText,
-                    { color: colors.text },
-                  ]}
-                >
-                  {t('common.cancel')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.modalButton,
-                  styles.confirmDeleteButton,
-                ]}
-                disabled={loading}
-                onPress={handleConfirmDelete}
-              >
-                <Text
-                  style={[
-                    styles.modalButtonText,
-                    { color: '#FFFFFF' },
-                  ]}
-                >
-                  {loading
-                    ? t('accountSettings.deleting')
-                    : t('accountSettings.confirmDelete')}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modalButton, styles.confirmDeleteButton]}
+              disabled={loading}
+              onPress={handleConfirmDelete}
+            >
+              <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>
+                {loading ? t('accountSettings.deleting') : t('accountSettings.confirmDelete')}
+                 </Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
-    </SafeAreaView>
-  );
+      </View>
+    </Modal>
+  </>
+);
 };
 
 export default AccountSettingsScreen;
@@ -738,13 +524,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: Fonts.semiBold,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
+ modalOverlay: {
+  flex: 1,
+  backgroundColor: 'rgba(0,0,0,0.55)',
+  justifyContent: 'center',
+  alignItems: 'center',
+  paddingHorizontal: 24,
+  position: 'absolute',  
+  top: 0,             
+  left: 0,              
+  right: 0,             
+  bottom: 0,            
+},
   modalCard: {
     width: '100%',
     borderRadius: 20,

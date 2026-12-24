@@ -11,15 +11,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Fonts from "../../constants/Fonts";
-import type { FavItem } from "../../storage/favorites";
+import type { BackendProduct as FavItem } from "../../types/product";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { useTranslation } from "react-i18next";
 
 type CompareResponse = any;
 
-// ===========================
-//  LLM / TEXT HELPERS
-// ===========================
+
 function stripCodeFences(input?: string): string {
   if (!input) return "";
   return input.replace(/```[\s\S]*?```/g, "").trim();
@@ -86,9 +84,6 @@ function pickComparisonText(r: CompareResponse | null): string | null {
   return null;
 }
 
-// ===========================
-//  PRICE HELPERS
-// ===========================
 function mapCurrency(cur?: string) {
   if (!cur) return "TRY";
   const c = String(cur).toUpperCase();
@@ -118,9 +113,7 @@ function formatPrice(n?: number | string, currency?: string) {
   }).format(num);
 }
 
-// ===========================
-//  FEATURE EXTRACT
-// ===========================
+
 function extractFeaturesFromText(text?: string) {
   const t = String(text ?? "");
 
@@ -168,9 +161,7 @@ function buildLocalComparisonText(items: FavItem[]): string | null {
   return `• ${cheaperName}, diğer ürüne göre ${formatPrice(diff, aCur)} daha ekonomik görünüyor.\n• Ürün özelliklerini aşağıdan detaylıca inceleyebilirsiniz.`;
 }
 
-// ===========================
-//  SUB-COMPONENTS
-// ===========================
+
 function FeatureList({
   f,
   textColor,
@@ -194,9 +185,7 @@ function FeatureList({
   );
 }
 
-// ===========================
-//  MAIN MODAL COMPONENT
-// ===========================
+
 type Props = {
   visible: boolean;
   items: FavItem[];
@@ -470,34 +459,126 @@ export default function CompareModal({
 }
 
 const cs = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, height: "92%" },
-  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  sheetTitle: { fontFamily: Fonts.semiBold, fontSize: 18 },
-  close: { fontFamily: Fonts.semiBold, fontSize: 14 },
+  backdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
 
-  vScroll: { flex: 1 },
-  vScrollContent: { paddingBottom: 40 },
+  sheet: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 16,
+    height: "92%",
+  },
 
-  cards: { gap: 12, paddingVertical: 6 },
-  card: { width: 150, borderWidth: 4, borderRadius: 12, padding: 10, height: 200 },
-  img: { width: "100%", height: 90, borderRadius: 8, backgroundColor: "#1e2430" },
-  name: { fontFamily: Fonts.semiBold, fontSize: 13 },
-  price: { fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 2 },
-  platform: { fontFamily: Fonts.semiBold, fontSize: 12 },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
 
-  hr: { height: 1, marginVertical: 12, opacity: 0.6 },
+  sheetTitle: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 18,
+  },
 
-  blockTitle: { fontFamily: Fonts.semiBold, fontSize: 14, marginBottom: 4 },
+  close: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 14,
+  },
 
-  aiCard: { padding: 12, borderRadius: 12, borderWidth: 1 },
-  aiName: { fontFamily: Fonts.semiBold, fontSize: 15 },
-  aiMeta: { marginTop: 2, fontSize: 12, fontFamily: Fonts.semiBold },
-  aiSummary: { marginTop: 6, marginBottom: 2, fontSize: 13, lineHeight: 18 },
+  vScroll: {
+    flex: 1,
+  },
 
-  compTitle: { fontFamily: Fonts.semiBold, fontSize: 13, marginBottom: 6 },
+  vScrollContent: {
+    paddingBottom: 40,
+  },
 
-  featureItem: { color: "#9aa0a6", marginBottom: 2, fontSize: 12 },
+  cards: {
+    gap: 12,
+    paddingVertical: 6,
+  },
+
+  card: {
+    width: 150,
+    borderWidth: 4,
+    borderRadius: 12,
+    padding: 10,
+    height: 200,
+  },
+
+  img: {
+    width: "100%",
+    height: 90,
+    borderRadius: 8,
+    backgroundColor: "#1e2430",
+  },
+
+  name: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 13,
+  },
+
+  price: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 14,
+    marginBottom: 2,
+  },
+
+  platform: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 12,
+  },
+
+  hr: {
+    height: 1,
+    marginVertical: 12,
+    opacity: 0.6,
+  },
+
+  blockTitle: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 14,
+    marginBottom: 4,
+  },
+
+  aiCard: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+
+  aiName: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 15,
+  },
+
+  aiMeta: {
+    marginTop: 2,
+    fontSize: 12,
+    fontFamily: Fonts.semiBold,
+  },
+
+  aiSummary: {
+    marginTop: 6,
+    marginBottom: 2,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
+  compTitle: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 13,
+    marginBottom: 6,
+  },
+
+  featureItem: {
+    color: "#9aa0a6",
+    marginBottom: 2,
+    fontSize: 12,
+  },
 
   jobBox: {
     padding: 16,
@@ -509,7 +590,22 @@ const cs = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
-  jobTitle: { fontSize: 13, fontFamily: Fonts.semiBold },
-  progressBg: { height: 4, backgroundColor: "#333", borderRadius: 2, marginTop: 8, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 2 },
+
+  jobTitle: {
+    fontSize: 13,
+    fontFamily: Fonts.semiBold,
+  },
+
+  progressBg: {
+    height: 4,
+    backgroundColor: "#333",
+    borderRadius: 2,
+    marginTop: 8,
+    overflow: "hidden",
+  },
+
+  progressFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
 });

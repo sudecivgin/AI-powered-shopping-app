@@ -16,7 +16,7 @@ import {
 import AudioRecord from "react-native-audio-record";
 import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "../lib/api";
+import { api, transcribeAudio } from "../lib/api";
 import ProductCard from "../components/ProductCard";
 import Fonts from "../constants/Fonts";
 import type { BackendProduct } from "../types/product";
@@ -124,6 +124,7 @@ function ChatModal({ visible, onClose, sessionId }: ChatModalProps) {
   const stopRecording = async () => {
     try {
       const audioPath: string = await AudioRecord.stop();
+      console.log("AUDIO PATH:", audioPath);
       setIsListening(false);
       console.log("🎤 Recording stopped, path:", audioPath);
       await handleVoiceFlow(audioPath);
@@ -133,40 +134,31 @@ function ChatModal({ visible, onClose, sessionId }: ChatModalProps) {
     }
   };
 
-  // ─── 🔥 VOICE FLOW ───────────────────────────────────────
-  // WAV path → POST /api/VoiceChat/transcribe (multipart)  → text
-  //          → POST /api/VoiceChat/chat        (json)       → jobId + sessionId
-  //          → GET  /api/VoiceChat/chat/{jobId} (polling)   → reply
-  //          → POST /api/VoiceChat/synthesize  (json)       → base64 mp3
-  const handleVoiceFlow = async (audioPath: string) => {
-    try {
-      setSending(true);
 
-      // 1️⃣ STT
-      const formData = new FormData();
-      formData.append("audio", {
-        uri: Platform.OS === "android" ? `file://${audioPath}` : audioPath,
-        type: "audio/wav",
-        name: "voice_chat.wav",
-      } as any);
-formData.append("language", language);
+ const handleVoiceFlow = async (audioPath: string) => {
+  try {
+    setSending(true);
 
-      const sttRes = await api.post("/api/VoiceChat/transcribe", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
 
-      const text: string = sttRes.data?.text ?? "";
-      if (!text) {
-        console.log("STT: ses tanınamadı");
-        return;
-      }
+  const text = await transcribeAudio(
+  {
+    uri: Platform.OS === "android"
+      ? `file://${audioPath}`
+      : audioPath
+  },
+  language
+);
 
-      setMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString(), role: "user", text },
-      ]);
+    if (!text) {
+      console.log("STT: ses tanınamadı");
+      return;
+    }
 
-      // 2️⃣ Chat
+    setMessages((prev) => [
+      ...prev,
+      { id: Date.now().toString(), role: "user", text },
+    ]);
+  
       const chatRes = await api.post("/api/VoiceChat/chat", {
         text,
         sessionId: currentSessionId,
@@ -177,7 +169,7 @@ formData.append("language", language);
       const { jobId, sessionId: newSessionId } = chatRes.data;
       if (newSessionId) setCurrentSessionId(newSessionId);
 
-      // 3️⃣ Polling
+  
       let result: any;
       while (true) {
         const pollRes = await api.get(`/api/VoiceChat/chat/${jobId}`);
@@ -193,7 +185,7 @@ formData.append("language", language);
         { id: `${Date.now()}-ai`, role: "assistant", text: reply },
       ]);
 
-      // 4️⃣ TTS
+
       const ttsRes = await api.post("/api/VoiceChat/synthesize", { text: reply });
       const audioBase64: string = ttsRes.data?.audioBase64 ?? "";
       if (audioBase64) playAudio(audioBase64);
@@ -205,7 +197,7 @@ formData.append("language", language);
     }
   };
 
-  // ─── ✏️ TEXT CHAT ─────────────────────────────────────────
+  
   const handleSend = async () => {
     const trimmed = input.trim();
     if (!trimmed || sending) return;
@@ -230,7 +222,7 @@ formData.append("language", language);
         message: trimmed,
           language,  
       });
-console.log('📤 İstek atıldı, language:', language); // ✅ ekle
+console.log('📤 İstek atıldı, language:', language);
 
       const jobId = res.data?.jobId;
 
@@ -254,7 +246,6 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
     }
   };
 
-  // ─── RENDER ───────────────────────────────────────────────
   return (
     <Modal
       visible={visible}
@@ -266,7 +257,7 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
       <View style={ccs.chatBackdrop}>
         <View style={[ccs.chatSheet, { backgroundColor: "rgba(16, 24, 45, 0.95)" }]}>
 
-          {/* Header */}
+ 
           <View style={ccs.chatHeader}>
             <Text style={[ccs.chatTitle, { color: colors.text }]}>
               {t("favorites.aiChatTitle", "LLM Chat")}
@@ -276,7 +267,7 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
             </TouchableOpacity>
           </View>
 
-          {/* Mesajlar */}
+        
           <ScrollView
             ref={scrollRef}
             style={ccs.chatScroll}
@@ -313,10 +304,10 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
             )}
           </ScrollView>
 
-          {/* Input Bar */}
+
           <View style={ccs.chatInputWrapper}>
 
-            {/* 🎤 Mikrofon */}
+    
             <TouchableOpacity
               style={[ccs.micButton, { backgroundColor: isListening ? "#ef4444" : "#14a5a3" }]}
               onPress={() => (isListening ? stopRecording() : startRecording())}
@@ -324,7 +315,7 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
               <Icon name={isListening ? "mic-circle" : "mic-outline"} size={22} color="#fff" />
             </TouchableOpacity>
 
-            {/* ✏️ Text Input */}
+       
             <TextInput
               style={ccs.chatInputNew}
               placeholder={t("favorites.aiChatPlaceholder", "Mesaj yaz...")}
@@ -334,7 +325,7 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
               multiline
             />
 
-            {/* 🚀 Gönder */}
+        
             <TouchableOpacity
               style={[
                 ccs.sendButton,
@@ -353,9 +344,7 @@ console.log('📤 İstek atıldı, language:', language); // ✅ ekle
   );
 }
 
-// ===========================
-//  MAIN FAVORITES SCREEN
-// ===========================
+
 export default function FavoritesScreen() {
   const [favorites, setFavorites] = useState<BackendProduct[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -364,12 +353,10 @@ export default function FavoritesScreen() {
   const [result, setResult] = useState<CompareResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
   const { colors } = useAppTheme();
   const { t } = useTranslation();
  const { language } = useLanguage();
- console.log('🌍 Aktif dil:', language); // ✅ ekle
-
+ console.log('🌍 Aktif dil:', language); 
   const jobId = useJobStore((s) => s.jobId);
   const jobStatus = useJobStore((s) => s.status);
   const jobResult = useJobStore((s) => s.result);
@@ -622,12 +609,18 @@ export default function FavoritesScreen() {
   );
 }
 
-// ===========================
-//  STYLES
-// ===========================
+
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 8, marginBottom: 8 },
+  safe: {
+    flex: 1,
+  },
+
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    marginBottom: 8,
+  },
+
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -635,11 +628,37 @@ const s = StyleSheet.create({
     marginBottom: 12,
     position: "relative",
   },
-  title: { fontSize: 25, fontFamily: Fonts.semiBold, textAlign: "center" },
-  cancelBtn: { position: "absolute", right: 0, paddingVertical: 4, paddingHorizontal: 12, borderRadius: 8 },
-  cancelText: { fontSize: 14, fontFamily: Fonts.semiBold },
-  list: { paddingBottom: 96, paddingHorizontal: 16 },
-  muted: { textAlign: "center", fontFamily: Fonts.semiBold, marginBottom: 8 },
+
+  title: {
+    fontSize: 25,
+    fontFamily: Fonts.semiBold,
+    textAlign: "center",
+  },
+
+  cancelBtn: {
+    position: "absolute",
+    right: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+
+  cancelText: {
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+  },
+
+  list: {
+    paddingBottom: 96,
+    paddingHorizontal: 16,
+  },
+
+  muted: {
+    textAlign: "center",
+    fontFamily: Fonts.semiBold,
+    marginBottom: 8,
+  },
+
   fab: {
     position: "absolute",
     right: 16,
@@ -653,6 +672,7 @@ const s = StyleSheet.create({
     elevation: 2,
     marginBottom: 10,
   },
+
   chatFabFixed: {
     position: "absolute",
     left: 16,
@@ -662,12 +682,42 @@ const s = StyleSheet.create({
     flexDirection: "column",
     gap: 2,
   },
-  chatFabLabel: { fontSize: 15, fontFamily: Fonts.semiBold, marginBottom: 10 },
-  categoryChip: { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: "#2a2f3a", borderRadius: 20, marginRight: 8 },
-  categoryChipText: { color: "#fff", fontSize: 13, fontFamily: Fonts.semiBold },
-  fabText: { fontFamily: Fonts.semiBold, fontSize: 15 },
-  fabCount: { fontFamily: Fonts.semiBold, paddingHorizontal: 8, borderRadius: 10, overflow: "hidden" },
-  fabDisabled: { opacity: 0.4 },
+
+  chatFabLabel: {
+    fontSize: 15,
+    fontFamily: Fonts.semiBold,
+    marginBottom: 10,
+  },
+
+  categoryChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    backgroundColor: "#2a2f3a",
+    borderRadius: 20,
+    marginRight: 8,
+  },
+
+  categoryChipText: {
+    color: "#fff",
+    fontSize: 13,
+    fontFamily: Fonts.semiBold,
+  },
+
+  fabText: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 15,
+  },
+
+  fabCount: {
+    fontFamily: Fonts.semiBold,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+
+  fabDisabled: {
+    opacity: 0.4,
+  },
 });
 
 const ccs = StyleSheet.create({
@@ -678,6 +728,7 @@ const ccs = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
   },
+
   chatSheet: {
     width: "100%",
     borderTopLeftRadius: 18,
@@ -687,8 +738,19 @@ const ccs = StyleSheet.create({
     paddingBottom: 16,
     maxHeight: "85%",
   },
-  chatHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
-  chatTitle: { fontFamily: Fonts.semiBold, fontSize: 17 },
+
+  chatHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 24,
+  },
+
+  chatTitle: {
+    fontFamily: Fonts.semiBold,
+    fontSize: 17,
+  },
+
   aiAvatar: {
     width: 28,
     height: 28,
@@ -698,9 +760,27 @@ const ccs = StyleSheet.create({
     justifyContent: "center",
     marginTop: 4,
   },
-  chatScroll: { flexGrow: 0, maxHeight: "90%", marginTop: 4, marginBottom: 8 },
-  chatScrollContent: { paddingVertical: 4, paddingBottom: 16 },
-  chatBubble: { maxWidth: "80%", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, marginBottom: 8 },
+
+  chatScroll: {
+    flexGrow: 0,
+    maxHeight: "90%",
+    marginTop: 4,
+    marginBottom: 8,
+  },
+
+  chatScrollContent: {
+    paddingVertical: 4,
+    paddingBottom: 16,
+  },
+
+  chatBubble: {
+    maxWidth: "80%",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+
   chatBubbleUser: {
     alignSelf: "flex-end",
     borderRadius: 18,
@@ -711,6 +791,7 @@ const ccs = StyleSheet.create({
     marginBottom: 14,
     elevation: 3,
   },
+
   chatBubbleAssistant: {
     alignSelf: "flex-start",
     backgroundColor: "#193070",
@@ -720,7 +801,12 @@ const ccs = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 8,
   },
-  chatBubbleText: { fontSize: 13, lineHeight: 18 },
+
+  chatBubbleText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
   chatInputWrapper: {
     flexDirection: "row",
     alignItems: "center",
@@ -730,6 +816,7 @@ const ccs = StyleSheet.create({
     paddingVertical: 6,
     marginTop: 10,
   },
+
   chatInputNew: {
     flex: 1,
     color: "#fff",
@@ -738,6 +825,21 @@ const ccs = StyleSheet.create({
     fontFamily: Fonts.medium,
     maxHeight: 80,
   },
-  micButton: { width: 36, height: 36, borderRadius: 18, justifyContent: "center", alignItems: "center" },
-  sendButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#14a5a3", justifyContent: "center", alignItems: "center" },
+
+  micButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  sendButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#14a5a3",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 });

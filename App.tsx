@@ -17,11 +17,8 @@ import "./src/i18n";
 import messaging from "@react-native-firebase/messaging";
 import notifee, { AndroidImportance } from "@notifee/react-native";
 import axios from "axios";
-
 import { ThemeProvider, useAppTheme } from "./src/theme/ThemeContext";
 import { LanguageProvider } from "./src/context/LanguageContext";
-
-/* EKLENEN IMPORTLAR */
 import NetInfo from "@react-native-community/netinfo";
 import NoConnectionModal from "./src/components/modal/NoConnectionModal";
 
@@ -29,8 +26,6 @@ function Root() {
   const { theme, colors } = useAppTheme();
   const isDark = theme === "dark";
   const insets = useSafeAreaInsets();
-
-  /* EKLENEN STATE */
   const [isConnected, setIsConnected] = useState(true);
 
   useEffect(() => {
@@ -79,8 +74,7 @@ function Root() {
       }
     })();
   }, []);
-
-  /* EKLENEN INTERNET LISTENER */
+  
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
       const connected =

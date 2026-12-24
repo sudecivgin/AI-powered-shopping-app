@@ -1,5 +1,3 @@
-// src/services/__tests__/firebaseAuth.test.ts
-
 const mockGetIdToken = jest.fn().mockResolvedValue('token-abc');
 const mockSignIn = jest.fn();
 const mockCreateUser = jest.fn();
