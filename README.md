@@ -1,13 +1,8 @@
-<p align="center">
-  <img src="src/assets/icons/logo.png" alt="priceAI logosu" width="140" />
-</p>
+# priceAI
 
-<h1 align="center">priceAI</h1>
+Yapay zekâ destekli fiyat ve ürün karşılaştırma uygulaması
 
-<p align="center">
-  Yapay zekâ destekli fiyat ve ürün karşılaştırma uygulaması<br/>
-  React Native · TypeScript · Android / iOS
-</p>
+React Native · TypeScript · Android / iOS
 
 priceAI, farklı alışveriş sitelerindeki ürünleri tek ekranda karşılaştırır. Bir ürün linki yapıştırabilir ya da ne aradığını kendi cümlelerinle yazabilirsin. Beğendiğin ürünleri favorilere ekleyip yapay zekâya karşılaştırtabilir, sonuç hakkında yazılı veya sesli soru sorabilirsin.
 
