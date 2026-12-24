@@ -1,0 +1,245 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "error": "Error",
+    "ok": "OK"
+  },
+  "onboarding": {
+    "slide1Title": "SMART SHOPPING STARTS HERE!",
+    "slide1Desc": "Compare prices from different shopping\nsites on a single screen",
+    "slide2Title": "GO BEYOND THE COMMENTS!",
+    "slide2Desc": "We read thousands of user reviews for you!"
+  },
+"home": {
+  "title": "Product Comparison",
+
+  "tabs": {
+    "link": "Link",
+    "ai": "AI Prompt"
+  },
+
+  "inputPlaceholder": "Paste product URL here...",
+
+  "ai": {
+    "placeholder": "iPhone 17 options...",
+    "title": "Describe what you're looking for",
+    "description": "We list the best products for you using AI.",
+    "badge": "AI✦",
+    "promptTitle": "Example Prompt Cards"
+  },
+
+"prompts": {
+  "iphoneExample": "Best prices for iPhone 15 Pro",
+  "dysonExample": "Compare prices for Dyson V15 vacuum",
+  "macbookExample": "Compare MacBook Air M2 options"
+},
+
+  "historyTitle": "SEARCH HISTORY",
+
+  "emptySearchTitle": "No searches yet",
+
+  "emptyText": "Results will appear here.",
+
+  "errors": {
+    "emptyUrl": "Please enter a product URL.",
+    "invalidUrl": "Please enter a valid URL.",
+    "noResults": "No results returned.",
+    "requestFailed": "Request failed. Check Base URL/port/CORS settings.",
+    "urlPrefix": "Please enter a valid URL (https://...)"
+  },
+
+  "analyzing": "Analyzing…",
+
+  "summary": "{{count}} results · Lowest price:"
+},
+  "notifications": {
+    "analysisDoneTitle": "Analysis completed",
+    "analysisDoneDesc": "{{count}} products found",
+    "analysisFailedTitle": "Analysis failed",
+    "analysisFailedDesc": "There might be a connection or URL issue."
+  },
+  "favorites": {
+    "title": "Favorites",
+    "selectedCount": "Selected: {{count}}",
+    "emptyText": "Favorite product not found.",
+    "compare": "Compare",
+    "comparing": "Comparing…",
+    "compareError": "An error occurred while comparing.",
+    "modalTitle": "To compare ({{count}})",
+    "aiHighlights": "AI Highlights",
+    "waitingForResponse": "Waiting for response",
+    "comparisonSummary": "Comparison Summary",
+    "product": "Product",
+    "lastCheck": "Last check",
+    "goToProduct": "Go to product",
+    "lastCheckNotAvailable": "Not Checked Yet",
+    "labels": {
+      "price": "Price",
+      "rating": "Rating",
+      "platform": "Platform"
+    },
+    "chat": {
+      "title": "LLM Chat",
+      "placeholder": "Type your question...",
+      "noSession": "Chat session could not be started (missing sessionId). Try again after comparing.",
+      "noAnswer": "No AI response received.",
+      "sendError": "An error occurred while sending the chat request."
+    }
+  },
+  "welcome": {
+    "title": "Welcome, {{name}}!",
+    "subtitle": "Preparing your workspace…"
+  },
+  "login": "Login",
+  "signUp": "Sign Up",
+  "email": "Email",
+  "password": "Password",
+  "confirmPassword": "Confirm password",
+  "forgotPassword": "Forgot password",
+  "loginWithGoogle": "Log in with Google",
+  "signUpWithGoogle": "Sign up with Google",
+  "startComparingPrices": "Start comparing prices!",
+  "joinAndStartComparing": "Join and start comparing prices!",
+  "emailRequired": "Email is required.",
+  "emailInvalid": "Enter a valid email.",
+  "passwordRequired": "Password is required.",
+  "passwordMinLength": "Minimum 6 characters.",
+  "passwordNumberSymbol": "Password must include at least one number and one symbol.",
+  "passwordNumber": "Password must include at least one number.",
+  "passwordSymbol": "Password must include at least one symbol.",
+  "confirmPasswordRequired": "Please re-enter password.",
+  "passwordsNotMatch": "Passwords do not match.",
+  "checkingEmail": "Checking email…",
+  "emailAlreadyRegistered": "This email is already registered.",
+  "emailAvailable": "This email is available.",
+  "loginError": "Login Error",
+  "signUpError": "Sign Up Error",
+  "warning": "Warning",
+  "error": "Error",
+  "info": "Info",
+  "sent": "Sent",
+  "errorInvalidCredentials": "Email or password is incorrect.",
+  "errorUserNotFound": "No user found with this email.",
+  "errorNetwork": "Network error. Please check your internet connection.",
+  "errorTooManyRequests": "Too many attempts. Please try again later.",
+  "errorEmailInUse": "This email is already registered.",
+  "errorUnknown": "An unknown error occurred.",
+  "errorGoogleToken": "Failed to get Google idToken.",
+  "enterValidEmailReset": "Please enter a valid email to reset your password.",
+  "passwordResetSent": "A password reset link has been sent to your email.",
+  "signInProgress": "A sign-in operation is already in progress.",
+  "playServicesNotAvailable": "Google Play Services is not available or needs update.",
+  "googleSignInFailed": "Google sign-in failed.",
+  "defaultUser": "User",
+  "settings": {
+     "save": "Save",
+    "custom": "Custom...",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+     "day": "Day",
+    "system": "Automatic",
+    "default": "Default",
+    "title": "Settings",
+    "manageAccount": "Manage Account",
+    "appearance": "Appearance",
+    "darkMode": "Dark Mode",
+    "appPreferences": "App Preferences",
+    "llmPreferences": "LLM Preferences",
+    "cloud": "Cloud LLM",
+    "local": "Local LLM",
+    "llmMoreInfo": "Learn more about Cloud and Local LLM",
+    "llmInfoTitle": "About LLM Modes",
+    "every6h": "Every 6 hours",
+    "every12h": "Every 12 hours",
+    "every24h": "Once a day",
+    "every48h": "Every 2 days",
+    "every72h": "Every 3 days",
+"cloudDescription": "Recommended for most users. It is faster and more powerful. Data is processed on remote servers and requires an internet connection."  ,
+"localDescription": "Your data stays on your device and your privacy is protected. It does not require an internet connection, but it may be slightly slower.",
+    "notifications": "Notifications",
+    "language": "Language",
+    "dataUsage": "Data Usage",
+    "securityPrivacy": "Security & Privacy",
+    "changePassword": "Change Password",
+    "privacyPolicy": "Privacy Policy",
+    "support": "Support",
+    "helpCenter": "Help Center",
+    "contactSupport": "Contact Support",
+    "about": "About",
+    "logout": "Log Out",
+    "updateFrequency": "Update Frequency",
+    "customHours": "Enter custom hours:",
+    "hour": "hour",
+    "hours": "hours"
+  },
+  "bottom": {
+    "home": "Home",
+    "favorites": "Favorites",
+    "settings": "Settings"
+  },
+  "changePasswordScreen": {
+    "title": "Change Password",
+    "currentLabel": "Current Password",
+    "currentPlaceholder": "Your current password",
+    "newLabel": "New Password",
+    "newPlaceholder": "New password",
+    "newAgainLabel": "New Password (Again)",
+    "newAgainPlaceholder": "New password (again)",
+    "updating": "Updating...",
+    "updateButton": "Update Password",
+    "fillAllFields": "Please fill in all fields.",
+    "minLength": "New password must be at least 6 characters.",
+    "passwordsNotMatch": "New passwords do not match.",
+    "noSession": "Session info not found. Please log in again.",
+    "success": "Your password has been updated successfully.",
+    "genericError": "Password could not be changed. Please try again.",
+    "wrongCurrent": "You entered your current password incorrectly.",
+    "weakPassword": "New password is too weak. Please choose a stronger one.",
+    "requiresRecentLogin": "For security reasons, you need to log in again. Please log out, sign in again, and try once more."
+  },
+  "accountSettings": {
+    "save": "Save",
+    "profileSectionTitle": "Profile Information",
+    "securitySectionTitle": "Security",
+    "settingsSectionTitle": "Settings",
+    "otherSectionTitle": "Other",
+    "nameLabel": "Name",
+    "nameNotSet": "Not specified",
+    "emailLabel": "Email",
+    "emailNotSet": "Email not set",
+    "phoneLabel": "Phone Number",
+    "phoneNotSet": "Phone not set",
+    "privacySettings": "Privacy Settings",
+    "subscriptionInfo": "Subscription Info",
+    "deleteAccount": "Delete Account",
+    "deleteModalTitle": "Are you sure you want to delete your account?",
+    "deleteModalIntro": "As a result of this action:",
+    "deleteBullet1": "• All your account information and records will be deleted.",
+    "deleteBullet2": "• Your data will be permanently removed in accordance with GDPR and KVKK.",
+    "deleteBullet3": "• This action cannot be undone and your account cannot be recovered.",
+    "confirmDelete": "Delete My Account",
+    "deleting": "Deleting...",
+    "deleteErrorTitleRecentLogin": "Re-login Required",
+    "deleteErrorMessageRecentLogin": "To delete your account, please sign in again and then try once more.",
+    "deleteErrorMessageGeneric": "An error occurred while deleting your account. Please try again.",
+    "imagePickerErrorCodeLabel": "Code",
+    "imagePickerErrorMessageLabel": "Message",
+    "imagePickerGenericError": "An error occurred while picking the photo."
+  },
+  "eula": {
+    "title": "Terms of Use and KVKK Privacy Notice",
+    "subtitle": "Please read the text and scroll all the way to the bottom.",
+    "body": "By downloading, installing, or using this application, you acknowledge that you have read, understood, and freely accepted all terms of this End User License Agreement and the Privacy Notice on the Protection of Personal Data. If you do not accept these terms, you must not use the application or must remove it from your device.The application is designed to collect publicly accessible product information from third-party platforms such as Amazon, Trendyol, and similar sources through web scraping, perform price comparisons, provide product evaluations, and offer analysis and chat features through both on-device local AI models and cloud-based LLM systems provided by third-party service providers.\n\nThe application allows users to choose the AI method to be used during the product analysis process. Users may decide whether analyses will be performed using an on-device local AI (local LLM) model or through cloud-based AI services. If the user selects the local AI option, all processing of content obtained from product URLs is performed entirely on the user's device, and no data is transmitted to external servers. If the cloud-based AI option is selected, content obtained from product URLs, product information, and user queries may be transferred to third-party service providers for analysis purposes. This data transfer is carried out based on the user's explicit consent.\n\nIf the user provides a product URL, the application may retrieve and process publicly accessible content from the relevant webpage for analysis purposes. This process may include extracting product information, descriptions, and other content. Such analysis may be performed either locally on the device or through cloud-based AI services, depending on the user's preference. The user may change their AI preference at any time and control how their data is processed. Choosing cloud-based AI implies that the user explicitly consents to the transfer of relevant data to third-party service providers. The use of local AI is designed to enhance user privacy and ensures that data does not leave the user’s device.\n\nAI-generated comments, analyses, and insights provided by the application are created automatically; they do not constitute professional advice and their accuracy is not guaranteed. The user is solely responsible for any actions taken based on these outputs.\n\nTo the extent necessary for the operation of the application, personal data such as device ID, user token, usage logs, favorites, search history, product interactions, and application logs may be processed. When cloud-based AI services are used, such data may be transferred to the relevant service providers based on the user's explicit consent.\n\nYour personal data are processed in accordance with applicable data protection laws, including KVKK Articles 5–6 and GDPR Article 6, for purposes such as providing the service, ensuring security, improving performance, and carrying out authentication processes. The user is responsible for maintaining the security of their account.\n\nThe developer cannot be held liable for changes on third-party platforms, connection or access issues, scraping limitations, service interruptions, or API-related errors. The application is provided \"as is\" without any express or implied warranties.\n\nUsers have the right to access, rectify, erase, restrict processing, request data portability, and object to processing activities under KVKK Article 11 and GDPR Articles 12–23. You may contact the developer to exercise these rights.\n\nIn case of misuse, actions that compromise security, or reverse engineering attempts, the developer reserves the right to suspend or terminate access to the application. Continued use of the application shall be deemed acceptance of any updates made to this agreement.",
+    "checkboxText": "I have read and understood all terms and accept the processing of my personal data as described.",
+    "accept": "I Accept",
+    "saving": "Saving...",
+    "timerWait": "You can accept in {{seconds}}s",
+    "timerDone": "You can now accept"
+  },
+  "network": {
+    "noConnectionTitle": "No connection",
+    "noConnectionDescription": "You must be connected to the internet to use the application."
+  }
+}

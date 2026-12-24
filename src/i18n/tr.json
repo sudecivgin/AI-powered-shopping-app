@@ -1,0 +1,244 @@
+{
+  "settings": {
+    "save": "Kaydet",
+    "custom": "Özel...",
+    "theme": "Tema",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Otomatik",
+    "default": "Varsayılan",
+    "title": "Ayarlar",
+    "manageAccount": "Hesabı Yönet",
+    "appearance": "Görünüm",
+    "darkMode": "Karanlık Tema",
+    "appPreferences": "Uygulama Tercihleri",
+    "updateFrequency": "Güncelleme Sıklığı",
+    "every6h": "Her 6 saatte bir",
+    "every12h": "Her 12 saatte bir",
+    "every24h": "Günde bir",
+    "every48h": "Her 2 günde bir",
+    "every72h": "Her 3 günde bir",
+    "llmPreferences": "LLM Tercihleri",
+    "cloud": "Cloud LLM",
+    "local": "Yerel LLM",
+    "customHours": "Özel saat girin:",
+    "hours": "saat",
+    "day": "Gün",
+    "hour": "Saat",
+    "llmMoreInfo": "Cloud ve Yerel LLM hakkında daha fazla bilgi",
+    "llmInfoTitle": "LLM Modu Hakkında",
+"cloudDescription": "Çoğu kullanıcı için önerilir. Daha hızlı ve güçlüdür. Analiz için veriler uzak sunuculara gönderilir ve internet bağlantısı gerektirir.",
+"localDescription": "Verileriniz cihazınızda kalır ve gizliliğiniz korunur. İnternet gerektirmez ancak biraz daha yavaş olabilir.",
+    "notifications": "Bildirimler",
+    "language": "Dil",
+    "dataUsage": "Veri Kullanımı",
+    "securityPrivacy": "Güvenlik ve Gizlilik",
+    "changePassword": "Şifre Değiştir",
+    "privacyPolicy": "Gizlilik Politikası",
+    "support": "Destek",
+    "helpCenter": "Yardım Merkezi",
+    "contactSupport": "Destek ile İletişim",
+    "about": "Hakkında",
+    "logout": "Çıkış Yap"
+  },
+  "common": {
+    "cancel": "İptal",
+    "close": "Kapat",
+    "error": "Hata",
+    "ok": "Tamam"
+  },
+  "network": {
+    "noConnectionTitle": "Bağlantı yok",
+    "noConnectionDescription": "Uygulamayı kullanabilmek için internete bağlı olmanız gerekmektedir."
+  },
+    "onboarding": {
+      "slide1Title": "AKILLI ALIŞVERİŞ BURADA BAŞLAR!",
+      "slide1Desc": "Farklı alışveriş sitelerindeki fiyatları\ntek ekranda karşılaştır",
+      "slide2Title": "YORUMLARIN ÖTESİNE GEÇ!",
+      "slide2Desc": "Senin için binlerce kullanıcı yorumunu okuyoruz!"
+    },
+"home": {
+  "title": "Ürün Karşılaştır",
+
+  "tabs": {
+    "link": "Link",
+    "ai": "AI Prompt"
+  },
+
+  "inputPlaceholder": "Ürün linkini buraya yapıştır...",
+
+  "ai": {
+    "placeholder": "iPhone 17 seçenekleri...",
+    "title": "Ne aradığını tarif et",
+    "description": "Yapay zeka ile en iyi ürünleri senin için listeliyoruz.",
+    "badge": "AI✦",
+    "promptTitle": "Örnek Prompt Kartları"
+  },
+
+ "prompts": {
+  "iphoneExample": "iPhone 15 Pro için en uygun fiyatlar",
+  "dysonExample": "Dyson V15 süpürge için fiyat karşılaştır",
+  "macbookExample": "MacBook Air M2 seçenekleri karşılaştır"
+},
+  "historyTitle": "GEÇMİŞ ARAMALAR",
+
+  "emptySearchTitle": "Henüz arama yok",
+
+  "emptyText": "Sonuçlar burada görünecek.",
+
+  "errors": {
+    "emptyUrl": "Lütfen bir ürün linki girin.",
+    "invalidUrl": "Lütfen geçerli bir URL girin.",
+    "noResults": "Herhangi bir sonuç döndürülmedi.",
+    "requestFailed": "İstek başarısız. Base URL/port/CORS ayarlarını kontrol edin.",
+    "urlPrefix": "Geçerli bir URL giriniz (https://...)"
+  },
+
+  "analyzing": "Analiz ediliyor…",
+
+  "summary": "{{count}} sonuç · En düşük fiyat:"
+},
+    "notifications": {
+      "analysisDoneTitle": "İnceleme tamamlandı",
+      "analysisDoneDesc": "{{count}} ürün bulundu",
+      "analysisFailedTitle": "İnceleme başarısız",
+      "analysisFailedDesc": "Bağlantı veya URL kaynaklı bir sorun olabilir."
+    },
+    "favorites": {
+      "title": "Favoriler",
+      "selectedCount": "Seçildi: {{count}}",
+      "emptyText": "Favori ürün bulunamadı.",
+      "compare": "Karşılaştır",
+      "comparing": "Karşılaştırılıyor…",
+      "compareError": "Karşılaştırma yapılırken bir hata oluştu.",
+      "modalTitle": "Karşılaştırılacak ({{count}})",
+      "aiHighlights": "Yapay Zekâ Notları",
+      "waitingForResponse": "Yanıt bekleniyor",
+      "lastCheck": "Son kontrol",
+      "goToProduct": "Ürüne Git",
+      "lastCheckNotAvailable": "Henüz kontrol edilmedi",
+      "product": "Ürün",
+      "comparisonSummary": "Karşılaştırma Özeti",
+      "labels": {
+        "price": "Fiyat",
+        "rating": "Puan",
+        "platform": "Platform"
+      },
+      "chat": {
+        "title": "LLM Sohbet",
+        "placeholder": "Sorunu buraya yaz...",
+        "noSession": "Sohbet oturumu başlatılamadı (sessionId yok). Karşılaştırma sonrası tekrar deneyin.",
+        "noAnswer": "AI yanıtı alınamadı.",
+        "sendError": "Sohbet isteği gönderilirken hata oluştu."
+      }
+    },
+    "welcome": {
+      "title": "Hoş geldin, {{name}}!",
+      "subtitle": "Çalışma alanın hazırlanıyor…"
+    },
+    "login": "Giriş Yap",
+    "signUp": "Kayıt Ol",
+    "email": "E-posta",
+    "password": "Şifre",
+    "confirmPassword": "Şifreyi tekrar gir",
+    "forgotPassword": "Şifremi unuttum",
+    "loginWithGoogle": "Google ile giriş yap",
+    "signUpWithGoogle": "Google ile kayıt ol",
+    "startComparingPrices": "Fiyat karşılaştırmaya başla!",
+    "joinAndStartComparing": "Katıl ve fiyat karşılaştırmaya başla!",
+    "emailRequired": "E-posta gereklidir.",
+    "emailInvalid": "Geçerli bir e-posta girin.",
+    "passwordRequired": "Şifre gereklidir.",
+    "passwordMinLength": "En az 6 karakter olmalıdır.",
+    "passwordNumberSymbol": "Şifre en az bir sayı ve bir sembol içermelidir.",
+    "passwordNumber": "Şifre en az bir sayı içermelidir.",
+    "passwordSymbol": "Şifre en az bir sembol içermelidir.",
+    "confirmPasswordRequired": "Lütfen şifreyi tekrar girin.",
+    "passwordsNotMatch": "Şifreler eşleşmiyor.",
+    "checkingEmail": "E-posta kontrol ediliyor…",
+    "emailAlreadyRegistered": "Bu e-posta zaten kayıtlı.",
+    "emailAvailable": "Bu e-posta kullanılabilir.",
+    "loginError": "Giriş Hatası",
+    "signUpError": "Kayıt Olma Hatası",
+    "warning": "Uyarı",
+    "error": "Hata",
+    "info": "Bilgi",
+    "sent": "Gönderildi",
+    "errorInvalidCredentials": "E-posta veya şifre hatalı.",
+    "errorUserNotFound": "Bu e-postaya ait bir kullanıcı bulunamadı.",
+    "errorNetwork": "Ağ hatası. Lütfen internet bağlantınızı kontrol edin.",
+    "errorTooManyRequests": "Çok fazla deneme yapıldı. Daha sonra tekrar deneyin.",
+    "errorEmailInUse": "Bu e-posta zaten kayıtlı.",
+    "errorUnknown": "Bilinmeyen bir hata oluştu.",
+    "errorGoogleToken": "Google idToken alınamadı.",
+    "enterValidEmailReset": "Şifrenizi sıfırlamak için geçerli bir e-posta girin.",
+    "passwordResetSent": "Şifre sıfırlama bağlantısı e-postanıza gönderildi.",
+    "signInProgress": "Bir giriş işlemi zaten devam ediyor.",
+    "playServicesNotAvailable": "Google Play Hizmetleri mevcut değil veya güncellenmesi gerekiyor.",
+    "googleSignInFailed": "Google ile giriş başarısız.",
+    "defaultUser": "Kullanıcı",
+    "bottom": {
+      "home": "Ana Sayfa",
+      "favorites": "Favoriler",
+      "settings": "Ayarlar"
+    },
+    "changePasswordScreen": {
+      "title": "Şifre Değiştir",
+      "currentLabel": "Mevcut Şifre",
+      "currentPlaceholder": "Mevcut şifren",
+      "newLabel": "Yeni Şifre",
+      "newPlaceholder": "Yeni şifre",
+      "newAgainLabel": "Yeni Şifre (Tekrar)",
+      "newAgainPlaceholder": "Yeni şifre (tekrar)",
+      "updating": "Güncelleniyor...",
+      "updateButton": "Şifreyi Güncelle",
+      "fillAllFields": "Lütfen tüm alanları doldur.",
+      "minLength": "Yeni şifre en az 6 karakter olmalıdır.",
+      "passwordsNotMatch": "Yeni şifreler birbiriyle uyuşmuyor.",
+      "noSession": "Oturum bilgisi bulunamadı. Lütfen tekrar giriş yap.",
+      "success": "Şifren başarıyla güncellendi.",
+      "genericError": "Şifre değiştirilemedi. Lütfen tekrar dene.",
+      "wrongCurrent": "Mevcut şifreni yanlış girdin.",
+      "weakPassword": "Yeni şifre çok zayıf. Daha güçlü bir şifre belirle.",
+      "requiresRecentLogin": "Güvenlik nedeniyle tekrar giriş yapman gerekiyor. Lütfen çıkış yapıp yeniden giriş yap ve tekrar dene."
+    },
+    "accountSettings": {
+      "save": "Kaydet",
+      "profileSectionTitle": "Profil Bilgileri",
+      "securitySectionTitle": "Güvenlik",
+      "settingsSectionTitle": "Ayarlar",
+      "otherSectionTitle": "Diğer",
+      "nameLabel": "Ad",
+      "nameNotSet": "Belirtilmemiş",
+      "emailLabel": "E-posta",
+      "emailNotSet": "E-posta tanımlı değil",
+      "phoneLabel": "Telefon Numarası",
+      "phoneNotSet": "Telefon tanımlı değil",
+      "privacySettings": "Gizlilik Ayarları",
+      "subscriptionInfo": "Abonelik Bilgileri",
+      "deleteAccount": "Hesabı Sil",
+      "deleteModalTitle": "Hesabını silmek istediğine emin misin?",
+      "deleteModalIntro": "Bu işlem sonucunda:",
+      "deleteBullet1": "• Hesabına ait tüm bilgiler ve kayıtlar silinir.",
+      "deleteBullet2": "• KVKK ve GDPR kapsamında verilerin kalıcı olarak kaldırılır.",
+      "deleteBullet3": "• İşlem geri alınamaz ve hesabın tekrar açılamaz.",
+      "confirmDelete": "Hesabımı Sil",
+      "deleting": "Siliniyor...",
+      "deleteErrorTitleRecentLogin": "Yeniden Giriş Gerekli",
+      "deleteErrorMessageRecentLogin": "Hesabını silebilmek için lütfen tekrar giriş yap ve ardından tekrar dene.",
+      "deleteErrorMessageGeneric": "Hesabını silerken bir sorun oluştu. Lütfen tekrar dene.",
+      "imagePickerErrorCodeLabel": "Kod",
+      "imagePickerErrorMessageLabel": "Mesaj",
+      "imagePickerGenericError": "Fotoğraf seçilirken bir sorun oluştu."
+    },
+    "eula": {
+      "title": "Kullanım Şartları ve KVKK Aydınlatma Metni",
+      "subtitle": "Lütfen metni okuyup en alta kadar kaydırın.",
+      "body":"Bu uygulamayı indirmeniz, kurmanız veya kullanmanız; işbu Son Kullanıcı Lisans Sözleşmesi ile Kişisel Verilerin Korunması Hakkında Aydınlatma Metni’nin tamamını okuduğunuz, anladığınız ve tüm koşulları özgür iradenizle kabul ettiğiniz anlamına gelir. Koşulları kabul etmiyorsanız uygulamayı kullanmamanız veya cihazınızdan kaldırmanız gerekmektedir.Uygulama; kullanıcıların Amazon, Trendyol ve benzeri üçüncü taraf platformlarda erişilebilir ürün bilgilerini web scraping yöntemiyle toplayarak fiyat karşılaştırması yapmaya, ürün değerlendirmeleri sunmaya ve hem cihaz üzerinde çalışan yerel yapay zekâ modelleri hem de üçüncü taraf sağlayıcılar tarafından sunulan bulut tabanlı LLM sistemleri aracılığıyla analiz ve sohbet özellikleri sağlamaya yönelik olarak geliştirilmiştir.\n\nUygulama, kullanıcıya ürün çözümleme sürecinde kullanılacak yapay zekâ yöntemini seçme imkânı sunar. Kullanıcı, analiz işlemlerinin cihaz üzerinde çalışan yerel yapay zekâ (local LLM) modeli ile mi yoksa bulut tabanlı yapay zekâ servisleri aracılığıyla mı gerçekleştirileceğini tercihen belirleyebilir. Kullanıcının yerel yapay zekâ (local LLM) seçeneğini tercih etmesi durumunda, ürün bağlantılarından (URL) elde edilen içeriklerin işlenmesi ve analiz edilmesi işlemleri tamamen kullanıcının cihazı üzerinde gerçekleştirilir ve bu süreçte herhangi bir veri harici sunuculara aktarılmaz. Kullanıcının bulut tabanlı yapay zekâ seçeneğini tercih etmesi halinde ise, ürün bağlantılarından elde edilen içerikler, ürün bilgileri ve kullanıcı sorguları analiz amacıyla üçüncü taraf hizmet sağlayıcılara aktarılabilir. Bu veri aktarımı, kullanıcının açık rızasına dayalı olarak gerçekleştirilir.\n\nKullanıcı tarafından bir ürün bağlantısı (URL) sağlanması durumunda, uygulama ilgili web sayfasında herkese açık olarak sunulan içerikleri analiz amacıyla işleyebilir. Bu işlem kapsamında ürün bilgileri, açıklamalar ve diğer içerikler elde edilerek analiz edilir. Bu analiz işlemi, kullanıcının tercihine bağlı olarak cihaz üzerinde veya bulut tabanlı yapay zekâ servisleri aracılığıyla gerçekleştirilebilir. Kullanıcı, yapay zekâ tercihini değiştirerek veri işleme yöntemini dilediği zaman kontrol edebilir. Bulut tabanlı yapay zekâ kullanımının tercih edilmesi, ilgili verilerin üçüncü taraf hizmet sağlayıcılara aktarılmasına açık rıza gösterildiği anlamına gelir. Yerel yapay zekâ kullanımı, kullanıcı gizliliğini artırmayı amaçlamakta olup verilerin cihaz dışına çıkmasını engeller.\n\nUygulama tarafından sunulan yapay zekâ yorumları, analizler ve öngörüler tamamen otomatik olarak oluşturulur; bu içerikler profesyonel tavsiye niteliği taşımamakta olup doğruluğu garanti edilmez. Kullanıcı, bu çıktılara dayanarak gerçekleştirdiği işlemlerden tek başına sorumludur.\n\nUygulamanın çalışması için gerekli olduğu ölçüde; cihaz kimliği, kullanıcı jetonu, kullanım kayıtları, favoriler, arama geçmişi, ürün etkileşimleri ve uygulama logları gibi kişisel veriler işlenebilir. Bulut tabanlı yapay zekâ servisleri kullanıldığında, bu veriler ilgili hizmet sağlayıcılarına açık rıza kapsamında aktarılabilir.\n\nKişisel verileriniz; KVKK m.5-6 ve GDPR m.6 hükümleri uyarınca, hizmetin sunulması, güvenliğin sağlanması, performansın iyileştirilmesi ve kimlik doğrulama süreçlerinin yürütülmesi amaçlarıyla işlenmektedir. Kullanıcı kendi hesap güvenliğini sağlamakla yükümlüdür.\n\nGeliştirici; üçüncü taraf platformlardaki değişiklikler, bağlantı veya erişim sorunları, scraping engellemeleri, servis kesintileri ve API kaynaklı hatalardan sorumlu tutulamaz. Uygulama “olduğu gibi” sunulmakta olup herhangi bir açık veya zımni garanti verilmez.\n\nKullanıcı; KVKK m.11 ve GDPR m.12-23 kapsamında kişisel verilerine erişme, düzeltme, silme, işlenmeyi kısıtlama, veri taşınabilirliği ve işleme faaliyetlerine itiraz hakkına sahiptir. Bu hakların kullanımı için geliştirici ile iletişime geçebilirsiniz.\n\nSözleşmeye aykırı kullanım, güvenliği tehlikeye atan girişimler veya tersine mühendislik denemeleri hâlinde geliştirici, kullanıcının uygulamaya erişimini durdurma veya engelleme hakkını saklı tutar. Uygulamanın kullanılmaya devam edilmesi, metin üzerinde yapılan güncellemelerin kabul edildiği anlamına gelir."    ,
+      "checkboxText": "Tüm koşulları okudum, anladım ve kişisel verilerimin belirtilen şekilde işlenmesini kabul ediyorum.",
+      "accept": "Kabul Ediyorum",
+      "saving": "Kaydediliyor...",
+      "timerWait": "{{seconds}} sn sonra onaylayabilirsiniz",
+      "timerDone": "Artık onaylayabilirsiniz"
+    }
+  }

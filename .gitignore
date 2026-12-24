@@ -85,3 +85,6 @@ ios/GoogleService-Info.plist
 *.json
 .env
 .env.*
+
+# Uygulamanın kullandığı JSON dosyaları (diller, animasyonlar)
+!src/**/*.json
